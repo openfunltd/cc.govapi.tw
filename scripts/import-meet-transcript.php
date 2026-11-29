@@ -24,9 +24,8 @@
  *     測試回饋：臺北市2009~2010年「委員會分組審查」子格式track.csv比對
  *     大量失敗（場次代碼為空）導致約14.7萬筆（8%）查無屆別，但屆別其實
  *     從檔名就解析得出來，只是之前沒有管道傳下去，2026-10修正。
- *   會期代碼：維持原本做法，查既有sitting index取得（屆別有獨立管道後，
- *     會期代碼目前還是只能透過場次代碼查，場次代碼空白的record會期代碼
- *     依然是null，這不在這次修正範圍內）
+ *   會期代碼：查既有sitting index取得；場次代碼空白或查不到時，屆與會期代碼都
+ *     改依議會代碼＋日期落在哪個會期／哪一屆任期推（SittingContext）
  * Doc ID：代碼本身（例：tpe-8320eaa898-0）
  *
  * 效能設計：來源依議會分檔。議會檔、該議會的場次資料、這支程式都跟上次一樣的議會整份
@@ -196,7 +195,7 @@ foreach ($csv_files as $csv_path) {
 
         $doc['議會代碼'] = $county_to_cc_code[$data['縣市']] ?? null;
 
-        $context = SittingContext::get($doc['場次代碼']);
+        $context = SittingContext::get($doc['場次代碼'], $doc['議會代碼'], $doc['日期'] ?? null);
         // 來源CSV本身的「屆」有值（目前只有臺北市會提供）就直接採用，不依賴
         // 場次代碼能不能查到sitting——否則退回原本查sitting index的做法
         if ($doc['屆'] === null) {

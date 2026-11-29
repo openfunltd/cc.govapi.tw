@@ -10,7 +10,7 @@
  * 來源檔案, 來源網址）
  * 衍生欄位：
  *   議會代碼：從「縣市」欄位對照（CountyCodeHelper::getMap()）
- *   屆／會期代碼：跟import-meet.php同樣做法，查既有sitting index取得
+ *   屆／會期代碼：跟import-meet.php同樣做法（SittingContext：場次代碼，查不到再用日期推）
  * Doc ID：代碼本身（例：pif-330fa3198c-note）
  */
 
@@ -79,11 +79,6 @@ if ($unknown) {
     exit(1);
 }
 
-function derive_sitting_context($code)
-{
-    return SittingContext::get($code);
-}
-
 $diff = new ImportDiff('meet_note', $reset);
 $count = 0;
 $errors = 0;
@@ -109,7 +104,7 @@ while (($row = fgetcsv($fh)) !== false) {
         $no_cc_code++;
     }
 
-    $context = derive_sitting_context($doc['場次代碼']);
+    $context = SittingContext::get($doc['場次代碼'], $doc['議會代碼'], $doc['日期'] ?? null);
     $doc['屆'] = $context['屆'];
     $doc['會期代碼'] = $context['會期代碼'];
 

@@ -19,9 +19,8 @@
  *     文件的列席欄位大多只寫「XX處長等N人」，抓不到完整姓名），其餘縣市固定空陣列
  * 衍生欄位：
  *   議會代碼：從「縣市」欄位對照（CountyCodeHelper::getMap()）
- *   屆／會期代碼：「場次代碼」有值時查既有 sitting index 取得（沿用
- *     import-transcript.php 的 derive_sitting_context() 做法）；場次代碼是空值時
- *     這兩個欄位就留空，不擋匯入
+ *   屆／會期代碼：「場次代碼」有值時查既有 sitting index 取得；場次代碼空白或查不到時，
+ *     依議會代碼＋日期落在哪個會期／哪一屆任期推（SittingContext），推不出來才留空
  * Doc ID：代碼本身（來源已保證唯一）
  *
  * 這個 type 是 sitting_agenda／speech／舊 transcript pipeline 整個 retire 之後的
@@ -116,15 +115,6 @@ if ($unknown) {
     exit(1);
 }
 
-/**
- * 查詢既有 sitting index 取得 屆/會期代碼（跟 import-transcript.php 的
- * derive_sitting_context() 同一種做法，查不到就整個留空）
- */
-function derive_sitting_context($code)
-{
-    return SittingContext::get($code);
-}
-
 $diff = new ImportDiff('meet', $reset);
 $count = 0;
 $errors = 0;
@@ -165,7 +155,7 @@ while (($row = fgetcsv($fh)) !== false) {
         $no_cc_code++;
     }
 
-    $context = derive_sitting_context($doc['場次代碼']);
+    $context = SittingContext::get($doc['場次代碼'], $doc['議會代碼'], $doc['日期'] ?? null);
     $doc['屆'] = $context['屆'];
     $doc['會期代碼'] = $context['會期代碼'];
 
