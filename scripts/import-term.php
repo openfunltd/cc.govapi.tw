@@ -101,7 +101,9 @@ while (($row = fgetcsv($fh)) !== false) {
     Elastic::dbBulkInsert('term', $doc_id, $doc);
     $count++;
 
-    if (!isset($latest_term_map[$cc_code]) || $term_int > $latest_term_map[$cc_code]['屆次']) {
+    // 最新屆期只算已經就職的屆：選後到就職日之間，新的一屆已經建好（當選未就職），但最新屆仍是現任這一屆
+    $inaugurated = ($record['就職日'] ?? '') === '' || $record['就職日'] <= date('Y-m-d');
+    if ($inaugurated && (!isset($latest_term_map[$cc_code]) || $term_int > $latest_term_map[$cc_code]['屆次'])) {
         $latest_term_map[$cc_code] = ['屆次' => $term_int, 'doc_id' => $doc_id];
     }
 }
