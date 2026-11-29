@@ -21,6 +21,10 @@
  *                                        沒設時讀同目錄的 bulletin-qr-115*.jsonl
  *   IMPORT_REGISTRATION_BASIC_JSONL      基本資料補充檔（選填，每筆有「登記識別碼」與「出生年月日」「性別」「出生地」），
  *                                        有值的欄位取代公報紀錄的。沒設時讀同目錄的 bulletin-basic-115*.jsonl
+ *   IMPORT_REGISTRATION_RESULT_JSONL     開票結果（選填）：各層級候選人得票，只用「層級」＝選區的列，依「候選人代碼」
+ *                                        對到名冊，補上候選人代碼、得票數、得票率、得票排名（同選區依得票數排）、
+ *                                        當選（當選註記 ◎ 當選、● 婦女保障當選）、當選註記原文；有開票結果的選舉，
+ *                                        登記階段一律改成 false
  *
  * 登記階段還沒有候選人代碼、號次、政見：
  *   代碼：REG-{年}:{識別碼}（識別碼是「選舉類型:選區:姓名」）
@@ -253,10 +257,49 @@ $split_basic = function (array $extra) {
 };
 $BULLETIN_FIELDS = ['來源', '來源PDF', '來源頁碼', '學歷', '學歷來源', '經歷', '經歷來源', '政見', '政見來源', '相片路徑', '政見圖路徑', '欄位圖片', '其他欄位'];
 
+// 開票結果：只讀選區層級那幾列（整份含投開票所層級，很大），依候選人代碼對到名冊；
+// 同選區依得票數排出名次
+$results = [];
+$result_path = getenv('IMPORT_REGISTRATION_RESULT_JSONL');
+if ($result_path && file_exists($result_path)) {
+    $by_race = [];
+    $fh = fopen($result_path, 'r');
+    while (($line = fgets($fh)) !== false) {
+        if (strpos($line, '"選區"') === false || strpos($line, '"候選人代碼"') === false) {
+            continue;
+        }
+        $v = json_decode($line, true);
+        if (($v['層級'] ?? '') !== '選區' || empty($v['候選人代碼'])) {
+            continue;
+        }
+        $results[$v['候選人代碼']] = [
+            '得票數'   => (int) $v['得票數'],
+            '得票率'   => isset($v['得票率']) ? (float) $v['得票率'] : null,
+            '當選'     => in_array($v['當選註記'] ?? '', ['◎', '●'], true),
+            '當選註記' => ($v['當選註記'] ?? '') !== '' ? $v['當選註記'] : null,
+        ];
+        $by_race["{$v['選舉代碼']}:{$v['選區代碼']}"][] = $v['候選人代碼'];
+    }
+    fclose($fh);
+    foreach ($by_race as $codes) {
+        usort($codes, fn($a, $b) => $results[$b]['得票數'] <=> $results[$a]['得票數']);
+        foreach ($codes as $i => $code) {
+            $results[$code]['得票排名'] = $i + 1;
+        }
+    }
+    error_log(sprintf('開票結果：%d 位候選人', count($results)));
+}
+// 開票結果有的選舉（同選舉代碼）就不再是登記階段
+$result_kinds = [];
+foreach (array_keys($results) as $code) {
+    $result_kinds[explode(':', $code)[0]] = true;
+}
+
 $prefix = getenv('ELASTIC_PREFIX');
 Elastic::dbQuery("/{$prefix}candidate/_mapping", 'PUT', json_encode(['properties' => [
     '登記階段' => ['type' => 'boolean'],
     '登記日期' => ['type' => 'date', 'format' => 'yyyy-MM-dd'],
+    '當選註記' => ['type' => 'keyword'],
 ]]));
 
 $count = 0;
@@ -299,6 +342,13 @@ while (($line = fgets($fh)) !== false) {
         '登記日期'   => $r['登記日期'] ?? null,
         'note'       => ($r['備註'] ?? '') !== '' ? $r['備註'] : null,
     ];
+    $result = $results[$r['候選人代碼'] ?? ''] ?? null;
+    if ($result) {
+        $doc = array_merge($doc, ['候選人代碼' => $r['候選人代碼']], $result);
+    }
+    if (isset($result_kinds[$doc['選舉代碼']])) {
+        $doc['登記階段'] = false;
+    }
     if ($bulletin) {
         // 欄位錯位時學經歷、政見會裝到別的欄位的內容，那種不採用（見 BulletinFieldHelper）
         [$bulletin] = BulletinFieldHelper::sanitize($bulletin);
