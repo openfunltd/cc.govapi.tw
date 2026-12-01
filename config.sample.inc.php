@@ -65,3 +65,4 @@ putenv('IMPORT_CANDIDATE_ELECTED_JSONL=');// 當選註記.jsonl 路徑（候選�
 putenv('IMPORT_CANDIDATE_PERSON_SOURCE_JSONL=');  // person.jsonl（人物代碼原始來源，39MB）
 putenv('IMPORT_CANDIDATE_ELECTED_SOURCE_CSV=');   // cand.csv（當選註記原始來源）
 putenv('IMPORT_CANDIDATE_VOTES_SOURCE_JSONL=');   // 候選人得票數原始來源（1.7GB）
+putenv('VERIFY_TOKEN_SECRET='); // portal verify_token 的 secret，設了才採用 portal MCP 轉送的呼叫端 IP
