@@ -132,9 +132,14 @@ $jobs = [
         'watch'  => [getenv('IMPORT_BILL_JSONL') ?: ($dir . '/../議案.jsonl')],
         'import' => ["{$php_bin} {$dir}/import-bill.php"],
     ],
+    // meet 的「有錄影／錄影數」來自會議錄影的對應結果，錄影對應有變也要重匯 meet
     'meet' => [
-        'watch'  => [getenv('IMPORT_MEET_CSV') ?: ($dir . '/../meet.csv')],
+        'watch'  => [getenv('IMPORT_MEET_CSV') ?: ($dir . '/../meet.csv'), getenv('IMPORT_MEET_VIDEO_JSONL')],
         'import' => ["{$php_bin} {$dir}/import-meet.php"],
+    ],
+    'meet_video' => [
+        'watch'  => [getenv('IMPORT_MEET_VIDEO_JSONL')],
+        'import' => ["{$php_bin} {$dir}/import-meet-video.php"],
     ],
     'meet_note' => [
         'watch'  => [getenv('IMPORT_MEET_NOTE_CSV') ?: ($dir . '/../meet_notes.csv')],

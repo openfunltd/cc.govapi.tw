@@ -44,6 +44,7 @@ putenv('IMPORT_SITTING_CSV=');        // 場次.csv 路徑，預設 {project}/�
 putenv('IMPORT_BILL_JSONL=');         // 議案.jsonl 路徑，預設 {project}/議案.jsonl
 putenv('IMPORT_MEET_CSV=');           // meet.csv 路徑，預設 {project}/meet.csv
 putenv('IMPORT_MEET_NOTE_CSV=');      // meet_notes.csv 路徑，預設 {project}/meet_notes.csv
+putenv('IMPORT_MEET_VIDEO_JSONL=');  // meet_videos.jsonl 路徑（會議錄影，已對應會議代碼）
 putenv('IMPORT_MEET_TRANSCRIPT_CSV=');// meet_transcripts.csv 路徑，預設
                                        // {project}/meet_transcripts.csv
 putenv('IMPORT_MEET_TRANSCRIPT_DIR=');// 各議會一份 {議會代碼}.csv 的資料夾，有設時優先於 IMPORT_MEET_TRANSCRIPT_CSV

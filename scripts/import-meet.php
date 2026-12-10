@@ -18,6 +18,7 @@
  *   列席名單：[{職稱, 姓名}, ...]，只有臺北市/基隆市/宜蘭縣有實作抽取（其餘縣市來源
  *     文件的列席欄位大多只寫「XX處長等N人」，抓不到完整姓名），其餘縣市固定空陣列
  * 衍生欄位：
+ *   有錄影／錄影數：meet_videos.jsonl 裡「會議代碼」等於這場會議的影片支數
  *   議會代碼：從「縣市」欄位對照（CountyCodeHelper::getMap()）
  *   屆／會期代碼：「場次代碼」有值時查既有 sitting index 取得；場次代碼空白或查不到時，
  *     依議會代碼＋日期落在哪個會期／哪一屆任期推（SittingContext），推不出來才留空
@@ -50,6 +51,9 @@ $index_mapping = [
         '來源網址'   => ['type' => 'keyword', 'index' => false],
         '有速記'     => ['type' => 'boolean'],
         '有逐字稿'   => ['type' => 'boolean'],
+        // 衍生：meet_videos.jsonl（IMPORT_MEET_VIDEO_JSONL）裡對到這場會議的影片數
+        '有錄影'     => ['type' => 'boolean'],
+        '錄影數'     => ['type' => 'integer'],
         '小節清單'   => ['type' => 'nested', 'dynamic' => true],
         // 目前只有南投縣的parse_nan_meets()會帶值，其餘縣市固定空字串，跟
         // 「時間資訊」一樣用keyword不用date/time型別
@@ -115,6 +119,20 @@ if ($unknown) {
     exit(1);
 }
 
+// 會議代碼 → 對到的錄影支數（會議錄影的對應結果，見 import-meet-video.php）
+$video_count = [];
+$video_path = getenv('IMPORT_MEET_VIDEO_JSONL');
+if ($video_path && file_exists($video_path)) {
+    $vfh = fopen($video_path, 'r');
+    while (($line = fgets($vfh)) !== false) {
+        $v = json_decode($line, true);
+        if (!empty($v['會議代碼'])) {
+            $video_count[$v['會議代碼']] = ($video_count[$v['會議代碼']] ?? 0) + 1;
+        }
+    }
+    fclose($vfh);
+}
+
 $diff = new ImportDiff('meet', $reset);
 $count = 0;
 $errors = 0;
@@ -137,6 +155,8 @@ while (($row = fgetcsv($fh)) !== false) {
 
     $doc['有速記'] = ($data['有速記'] ?? '0') === '1';
     $doc['有逐字稿'] = ($data['有逐字稿'] ?? '0') === '1';
+    $doc['錄影數'] = $video_count[$data['代碼']] ?? 0;
+    $doc['有錄影'] = $doc['錄影數'] > 0;
 
     if (isset($doc['日期']) && trim($doc['日期']) === '') {
         $doc['日期'] = null;

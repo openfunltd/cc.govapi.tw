@@ -2,6 +2,13 @@
 $meet = $this->meet_meta ?? null;
 $notes = $this->meet_notes ?? [];
 $tr = $this->meet_transcript_result ?? null;
+$videos = $this->meet_videos ?? [];
+// 同一場會議的錄影依時段、開始時間排；整場錄影在前、發言片段在後
+usort($videos, function ($a, $b) {
+    $po = ['上午' => 1, '下午' => 2, '晚上' => 3];
+    return [(int)($a->{'片段'} ?? 0), $po[$a->{'時段'} ?? ''] ?? 9, $a->{'開始時間'} ?? '99', $a->{'影片代碼'}]
+        <=> [(int)($b->{'片段'} ?? 0), $po[$b->{'時段'} ?? ''] ?? 9, $b->{'開始時間'} ?? '99', $b->{'影片代碼'}];
+});
 $session_code = $meet->{'會期代碼'} ?? null;
 
 function meet_page_url($page) {
@@ -96,6 +103,10 @@ function meet_speech_avatar_html($s) {
   $has_transcript = !empty($meet->{'有逐字稿'});
   // 預設打開資料比較完整的那一頁籤：逐字稿優先於速記，都沒有就停在會議資訊
   $default_pane = $has_transcript ? 'transcript' : ($has_notes ? 'notes' : 'info');
+  $has_videos = !empty($videos);
+  if (($_GET['tab'] ?? '') === 'video' && $has_videos) {
+      $default_pane = 'video';
+  }
 ?>
 
 <ul class="nav nav-pills mb-3" id="meet-outer-tabs" role="tablist">
@@ -116,6 +127,14 @@ function meet_speech_avatar_html($s) {
     <button class="nav-link <?= $default_pane === 'transcript' ? 'active' : '' ?>" data-bs-toggle="pill"
             data-bs-target="#meet-pane-transcript" type="button" role="tab">
       📄 逐字稿<?= ($tr->total ?? 0) ? ' (' . (int)$tr->total . ')' : '' ?>
+    </button>
+  </li>
+  <?php endif; ?>
+  <?php if ($has_videos): ?>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link <?= $default_pane === 'video' ? 'active' : '' ?>" data-bs-toggle="pill"
+            data-bs-target="#meet-pane-video" type="button" role="tab">
+      🎬 視訊 (<?= count($videos) ?>)
     </button>
   </li>
   <?php endif; ?>
@@ -312,6 +331,78 @@ function meet_speech_avatar_html($s) {
     <?php endif; ?>
 
     <?php endif; ?>
+  </div>
+  <?php endif; ?>
+
+  <?php if ($has_videos): ?>
+  <div class="tab-pane fade <?= $default_pane === 'video' ? 'show active' : '' ?>" id="meet-pane-video" role="tabpanel">
+    <?php
+      $fmt_dur = function ($sec) {
+          if (!$sec) return '';
+          return sprintf('%d:%02d:%02d', intdiv($sec, 3600), intdiv($sec % 3600, 60), $sec % 60);
+      };
+    ?>
+    <?php foreach ($videos as $i => $v): ?>
+    <?php
+      $vid = 'meet-video-' . $i;
+      $embed = $v->{'嵌入網址'} ?? null;
+      $stream = $v->{'串流網址'} ?? null;
+      $is_mp4 = $stream && preg_match('/\.mp4(\?|$)/i', $stream);
+      $marks = $v->{'時間標記'} ?? [];
+    ?>
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+          <div>
+            <strong><?= htmlspecialchars($v->{'標題'} ?? '') ?></strong>
+            <?php if (!empty($v->{'發言人'})): ?>
+            <span class="badge text-bg-light border"><?= htmlspecialchars(implode('、', (array)$v->{'發言人'})) ?></span>
+            <?php endif; ?>
+          </div>
+          <div class="small text-body-secondary text-nowrap">
+            <?= htmlspecialchars(trim(($v->{'時段'} ?? '') . ' ' . ($v->{'開始時間'} ?? ''))) ?>
+            <?= $fmt_dur($v->{'長度秒'} ?? 0) ?>
+            <a href="<?= htmlspecialchars($v->{'影片網址'} ?? '#') ?>" target="_blank" rel="noopener"><?= htmlspecialchars($v->{'平台'} ?? '') ?></a>
+          </div>
+        </div>
+        <?php if ($embed): ?>
+        <div class="ratio ratio-16x9">
+          <iframe id="<?= $vid ?>" src="<?= htmlspecialchars($embed) ?>" loading="lazy" allowfullscreen
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture"></iframe>
+        </div>
+        <?php elseif ($is_mp4): ?>
+        <video id="<?= $vid ?>" class="w-100" controls preload="none" src="<?= htmlspecialchars($stream) ?>"></video>
+        <?php endif; ?>
+        <?php if ($marks): ?>
+        <div class="d-flex flex-wrap gap-1 mt-2">
+          <?php foreach ($marks as $mk): ?>
+          <?php $sec = (int)($mk->{'開始秒'} ?? 0); ?>
+          <button type="button" class="btn btn-sm btn-outline-secondary meet-video-seek"
+                  data-target="<?= $vid ?>" data-sec="<?= $sec ?>"><?= htmlspecialchars($mk->{'名稱'} ?? '') ?> <span class="text-body-secondary"><?= $fmt_dur($sec) ?></span></button>
+          <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+      </div>
+    </div>
+    <?php endforeach; ?>
+    <script>
+    document.querySelectorAll('.meet-video-seek').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var el = document.getElementById(btn.dataset.target);
+        var sec = parseInt(btn.dataset.sec, 10) || 0;
+        if (!el) return;
+        if (el.tagName === 'VIDEO') {
+          el.currentTime = sec;
+          el.play();
+        } else {
+          var url = new URL(el.src, location.href);
+          url.searchParams.set('start', sec);
+          url.searchParams.set('autoplay', '1');
+          el.src = url.toString();
+        }
+      });
+    });
+    </script>
   </div>
   <?php endif; ?>
 

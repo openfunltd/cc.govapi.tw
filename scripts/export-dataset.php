@@ -24,6 +24,7 @@ $types = [
     'bill' => true,
     'meet' => false,
     'meet_note' => false,
+    'meet_video' => false,
     'meet_transcript' => true,
     'candidate' => false,
     'agency' => false,

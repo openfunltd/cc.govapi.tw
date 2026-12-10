@@ -44,6 +44,7 @@ $meets_by_sitting = $this->meets_by_sitting ?? [];
               <th>內容</th>
               <th class="text-center">速記</th>
               <th class="text-center">逐字稿</th>
+              <th class="text-center">視訊</th>
             </tr>
           </thead>
           <tbody>
@@ -87,6 +88,11 @@ $meets_by_sitting = $this->meets_by_sitting ?? [];
               <td class="text-center">
                 <?php if ($meet && ($meet->{'有逐字稿'} ?? false)): ?>
                 <a href="<?= htmlspecialchars($meet_url) ?>" title="有逐字對話紀錄">✓</a>
+                <?php endif; ?>
+              </td>
+              <td class="text-center">
+                <?php if ($meet && ($meet->{'有錄影'} ?? false)): ?>
+                <a href="<?= htmlspecialchars($meet_url . '?tab=video') ?>" title="有會議錄影">✓</a>
                 <?php endif; ?>
               </td>
             </tr>

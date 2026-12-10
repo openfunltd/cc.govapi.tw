@@ -1829,8 +1829,8 @@ class InfoController extends MiniEngine_Controller
 
     /**
      * 統一的「會議」詳情頁：取代舊的 sitting／agenda 頁面，對應到 sitting 底下
-     * 一場實際會議（可能有多個平行meet，例如分組審查）。三段式查詢：會議資訊
-     * （/meet）、速記摘要（/meet_notes）、分頁逐字稿（/meet_transcripts）。
+     * 一場實際會議（可能有多個平行meet，例如分組審查）。分段查詢：會議資訊
+     * （/meet）、速記摘要（/meet_notes）、會議錄影（/meet_videos）、分頁逐字稿（/meet_transcripts）。
      * /info/{屆}/meet/{meet代碼}
      */
     protected function loadMeetTab($meet_code)
@@ -1838,6 +1838,7 @@ class InfoController extends MiniEngine_Controller
         if (!$meet_code) {
             $this->view->meet_meta = null;
             $this->view->meet_notes = [];
+            $this->view->meet_videos = [];
             $this->view->meet_transcript_result = null;
             return;
         }
@@ -1861,6 +1862,15 @@ class InfoController extends MiniEngine_Controller
             '本會議速記摘要'
         );
         $this->view->meet_notes = $notes->meet_notes ?? [];
+
+        $this->view->meet_videos = [];
+        if ($this->view->meet_meta->{'有錄影'} ?? false) {
+            $videos = CCAPI::apiQuery(
+                '/meet_videos?limit=100&' . urlencode('會議代碼') . '=' . urlencode($meet_code),
+                '本會議錄影'
+            );
+            $this->view->meet_videos = $videos->meet_videos ?? [];
+        }
 
         $page = max(1, (int)($_GET['page'] ?? 1));
         $transcript_result = $this->loadMeetTranscripts($meet_code, $page);

@@ -365,6 +365,35 @@ class TypeHelper
                     'data' => '摘要內容',
                 ],
             ],
+            'meet_video' => [
+                'name' => '會議錄影',
+                'icon' => 'fas fa-fw fa-video',
+                'cols' => [
+                    'all' => [
+                        '議會代碼',
+                        '日期',
+                        '會議類別',
+                        '平台',
+                    ],
+                    'single' => [
+                        '日期',
+                        '會議類別',
+                        '平台',
+                    ],
+                ],
+                'default_aggs' => [
+                    'all' => [
+                        '議會代碼',
+                        '平台',
+                    ],
+                    'single' => [
+                        '平台',
+                    ],
+                ],
+                'item_features' => [
+                    'data' => '標題',
+                ],
+            ],
             'meet_transcript' => [
                 'name' => '會議逐字稿',
                 'icon' => 'fas fa-fw fa-comment-dots',

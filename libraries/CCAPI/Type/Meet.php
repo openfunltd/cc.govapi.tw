@@ -66,6 +66,11 @@ class CCAPI_Type_Meet extends CCAPI_Type
                 'description' => '這筆會議是否至少有一筆meet_transcripts逐字稿',
                 'type' => 'boolean',
             ],
+            '有錄影' => [
+                'es_field' => '有錄影',
+                'description' => '這筆會議是否至少有一支meet_videos會議錄影',
+                'type' => 'boolean',
+            ],
         ];
     }
 
