@@ -10,10 +10,10 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="cc.govapi.tw">
   <meta property="og:title" content="CCAPI 說明 — 地方議會開放 API">
-  <meta property="og:description" content="台灣各縣市議會的議員、會期、議案、逐字稿、行政機關、候選人等開放資料 API，免費、開源、跨議會查詢。">
+  <meta property="og:description" content="台灣各縣市議會的議員、會期、議案、逐字稿、會議錄影、行政機關、候選人等開放資料 API，免費、開源、跨議會查詢。">
   <meta property="og:url" content="https://all.cc.govapi.tw/about">
   <meta name="twitter:card" content="summary">
-  <meta name="description" content="台灣各縣市議會的議員、會期、議案、逐字稿、行政機關、候選人等開放資料 API，免費、開源、跨議會查詢。">
+  <meta name="description" content="台灣各縣市議會的議員、會期、議案、逐字稿、會議錄影、行政機關、候選人等開放資料 API，免費、開源、跨議會查詢。">
   <style>
     body { font-family: 'Noto Sans TC', sans-serif; }
     .entity-card { border-left: 4px solid; }
@@ -158,7 +158,8 @@
  │    │     └── 場次（sitting）
  │    │           └── 會議（meet）
  │    │                 ├── 會議摘要（meet_note）
- │    │                 └── 逐字稿（meet_transcript）
+ │    │                 ├── 逐字稿（meet_transcript）
+ │    │                 └── 會議錄影（meet_video）
  │    └── 議案（bill）           ← 只對應到屆
  ├── 委員會（committee）         ← 不綁屆，跨屆存續
  └── 行政機關（agency）          ← 議會監督的縣市政府機關
@@ -327,8 +328,8 @@
       <!-- 會議 -->
       <div class="card entity-card meet mb-3">
         <div class="card-body">
-          <h5 class="card-title">🎙 會議（meet）／會議摘要（meet_note）／逐字稿（meet_transcript）</h5>
-          <p class="card-text small">場次底下實際開的會議，分組審查時一個場次會有好幾場。會議內容分兩種：<strong>會議摘要</strong>是速記式的簡短文字，<strong>逐字稿</strong>是逐句的發言紀錄。同一場會議可能兩種都有、只有一種，或都還沒有（<code>有速記</code>、<code>有逐字稿</code>欄位會標示）。網頁版在 <code>/info/{屆}/meet/{代碼}</code>，跨議會的逐字稿搜尋在 <a href="/info/search">/info/search</a>。</p>
+          <h5 class="card-title">🎙 會議（meet）／會議摘要（meet_note）／逐字稿（meet_transcript）／會議錄影（meet_video）</h5>
+          <p class="card-text small">場次底下實際開的會議，分組審查時一個場次會有好幾場。會議內容分兩種：<strong>會議摘要</strong>是速記式的簡短文字，<strong>逐字稿</strong>是逐句的發言紀錄。同一場會議可能兩種都有、只有一種，或都還沒有（<code>有速記</code>、<code>有逐字稿</code>欄位會標示）。<strong>會議錄影</strong>是議會影音平台或 YouTube 上的錄影，依日期、會議名稱、時間自動對應到會議（<code>有錄影</code>欄位會標示，<code>對應信心</code>說明對應的把握程度），一場會議可能有好幾支錄影。網頁版在 <code>/info/{屆}/meet/{代碼}</code>，跨議會的逐字稿搜尋在 <a href="/info/search">/info/search</a>。</p>
           <div class="row g-2">
             <div class="col-md-6">
               <p class="small mb-1 fw-semibold">主要欄位</p>
@@ -336,6 +337,7 @@
                 <li>會議：<code>場次代碼</code>、<code>委員會或主旨</code>、<code>日期</code>、<code>地點</code></li>
                 <li>逐字稿：<code>會議代碼</code>、<code>順序</code>、<code>姓名</code>、<code>職稱</code>、<code>身分類別</code>、<code>發言內容</code></li>
                 <li>逐字稿 <code>對應代碼</code>：發言人對應的議員人物代碼或行政機關代碼</li>
+                <li>會議錄影：<code>會議代碼</code>、<code>影片網址</code>、<code>嵌入網址</code>、<code>長度秒</code>、<code>片段</code>、<code>發言人</code>、<code>時間標記</code>、<code>對應信心</code></li>
               </ul>
             </div>
             <div class="col-md-6">
@@ -344,6 +346,7 @@
                 <li><code>GET /api/meets?場次代碼=…</code> — 場次的會議</li>
                 <li><code>GET /api/meet_notes?會議代碼=…</code></li>
                 <li><code>GET /api/meet_transcripts?會議代碼=…</code></li>
+                <li><code>GET /api/meet_videos?會議代碼=…</code></li>
               </ul>
               <a href="/viewer/collection/list/meet" class="btn btn-sm btn-outline-danger mt-2">瀏覽器查看 →</a>
             </div>

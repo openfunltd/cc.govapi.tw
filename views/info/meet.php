@@ -347,7 +347,10 @@ function meet_speech_avatar_html($s) {
       $vid = 'meet-video-' . $i;
       $embed = $v->{'嵌入網址'} ?? null;
       $stream = $v->{'串流網址'} ?? null;
-      $is_mp4 = $stream && preg_match('/\.mp4(\?|$)/i', $stream);
+      // https 頁面不能播 http 串流（瀏覽器擋 mixed content），這種只留「到原站觀看」連結
+      $stream_ok = $stream && str_starts_with($stream, 'https://');
+      $is_mp4 = $stream_ok && preg_match('/\.mp4(\?|$)/i', $stream);
+      $is_hls = $stream_ok && preg_match('/\.m3u8(\?|$)/i', $stream);
       $marks = $v->{'時間標記'} ?? [];
     ?>
     <div class="card mb-3">
@@ -372,6 +375,11 @@ function meet_speech_avatar_html($s) {
         </div>
         <?php elseif ($is_mp4): ?>
         <video id="<?= $vid ?>" class="w-100" controls preload="none" src="<?= htmlspecialchars($stream) ?>"></video>
+        <?php elseif ($is_hls): ?>
+        <?php $need_hls = true; ?>
+        <video id="<?= $vid ?>" class="w-100" controls preload="none" data-hls="<?= htmlspecialchars($stream) ?>"></video>
+        <?php else: ?>
+        <a class="btn btn-sm btn-outline-primary" href="<?= htmlspecialchars($v->{'影片網址'} ?? '#') ?>" target="_blank" rel="noopener">到原站觀看</a>
         <?php endif; ?>
         <?php if ($marks): ?>
         <div class="d-flex flex-wrap gap-1 mt-2">
@@ -385,14 +393,38 @@ function meet_speech_avatar_html($s) {
       </div>
     </div>
     <?php endforeach; ?>
+    <?php if (!empty($need_hls)): ?>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.7.5/hls.min.js" integrity="sha512-yIIZbz59vZiheRSv2bEhzee8GYuUbqBeb3zgmKDFwY0/MRQzalLo8B6TNR1reJtETDgCjamoz53GpmglnaqM4w==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <?php endif; ?>
     <script>
+    // m3u8：Safari 原生支援直接設 src，其他瀏覽器用 hls.js；按播放或時間標記時才載入
+    function meetVideoPrepare(el) {
+      var url = el.dataset.hls;
+      if (!url || el.dataset.ready) return;
+      el.dataset.ready = '1';
+      if (el.canPlayType('application/vnd.apple.mpegurl')) {
+        el.src = url;
+      } else if (window.Hls && Hls.isSupported()) {
+        var hls = new Hls();
+        hls.loadSource(url);
+        hls.attachMedia(el);
+      }
+    }
+    document.querySelectorAll('video[data-hls]').forEach(function (el) {
+      el.addEventListener('play', function () { meetVideoPrepare(el); });
+    });
     document.querySelectorAll('.meet-video-seek').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var el = document.getElementById(btn.dataset.target);
         var sec = parseInt(btn.dataset.sec, 10) || 0;
         if (!el) return;
         if (el.tagName === 'VIDEO') {
-          el.currentTime = sec;
+          meetVideoPrepare(el);
+          if (el.readyState >= 1) {
+            el.currentTime = sec;
+          } else {
+            el.addEventListener('loadedmetadata', function () { el.currentTime = sec; }, { once: true });
+          }
           el.play();
         } else {
           var url = new URL(el.src, location.href);
