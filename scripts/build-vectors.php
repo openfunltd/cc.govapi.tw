@@ -1,9 +1,10 @@
 <?php
 /**
- * 把逐字稿、會議紀錄摘要、議案切段算 embedding，寫入向量 Elasticsearch（設定見 libraries/VectorIndex.php）
+ * 把逐字稿、議案切段算 embedding，寫入向量 Elasticsearch（設定見 libraries/VectorIndex.php）
+ * 會議紀錄摘要（meet_note）改由上游算好向量，用 scripts/import-vectors.php 匯入
  *
  * 用法：
- *   php scripts/build-vectors.php meet_transcript   # 型別：meet_transcript、meet_note、bill，可以給多個；不給就三個都跑
+ *   php scripts/build-vectors.php meet_transcript   # 型別：meet_transcript、bill，可以給多個；不給就兩個都跑
  *   php scripts/build-vectors.php bill --cc=tpe     # 只跑一個議會（不會刪除其他議會的向量）
  *   php scripts/build-vectors.php bill --limit=100  # 只處理前 N 個來源單位（測試用，不刪除）
  *   php scripts/build-vectors.php --dry-run         # 只切段統計段數，不算向量、不寫入
@@ -14,7 +15,6 @@
  *   meet_transcript：同一場會議（會議代碼）的發言依順序接起來，每句前面加發言人標記，再切成約 600 字的
  *     視窗（步長 500、重疊 100）。單句逐字稿很短（中位數二十幾字），一句一段的向量效果很差。
  *     來源單位是一場會議，API 路徑指向 /api/meet/{會議代碼}；每段另外記涵蓋的逐字稿代碼與起訖順序
- *   meet_note：一份會議紀錄摘要切段，來源單位是摘要代碼
  *   bill：案由、說明、辦法、審查意見、議決接起來切段，來源單位是議案代碼
  * 每段前面加「議會、屆、會議／議案」的脈絡，沒提到主題的段落也帶著這段會議或議案的語意。
  *
@@ -32,13 +32,13 @@ foreach (array_slice($argv, 1) as $arg) {
             die("未知的參數：{$arg}\n");
         }
         $opts[$m[1]] = $m[2] ?? true;
-    } elseif (in_array($arg, ['meet_transcript', 'meet_note', 'bill'], true)) {
+    } elseif (in_array($arg, ['meet_transcript', 'bill'], true)) {
         $types[] = $arg;
     } else {
         die("未知的型別：{$arg}\n");
     }
 }
-$types = $types ?: ['meet_note', 'bill', 'meet_transcript'];
+$types = $types ?: ['bill', 'meet_transcript'];
 $partial = $opts['cc'] !== null || $opts['limit'] !== null;
 
 foreach (['VEC_ELASTIC_URL', 'VEC_ELASTIC_PREFIX', 'VEC_EMBED_URLS'] as $key) {
@@ -107,7 +107,7 @@ function load_person_codes()
     return $map;
 }
 
-// 會議代碼 => 會議基本資料（逐字稿與會議紀錄的段首脈絡用）
+// 會議代碼 => 會議基本資料（逐字稿的段首脈絡用）
 function load_meets($cc)
 {
     $meets = [];
@@ -223,32 +223,6 @@ function units_meet_transcript($cc)
     }
     if ($rows && ($unit = $flush())) {
         yield $unit;
-    }
-}
-
-function units_meet_note($cc)
-{
-    $meets = load_meets($cc);
-    $fields = ['代碼', '會議代碼', '摘要內容', '縣市', '議會代碼', '屆', '日期', '場次代碼'];
-    foreach (source_scan('meet_note', $fields, ['代碼'], $cc) as $row) {
-        $text = trim((string) ($row->摘要內容 ?? ''));
-        if ($text === '') {
-            continue;
-        }
-        $header = meet_header($row->縣市, $row->屆 ?? null, $meets[$row->會議代碼] ?? null, $row->日期 ?? null, ' 會議紀錄');
-        yield [
-            'id' => $row->_id,
-            'header' => $header,
-            'body' => $text,
-            'meta' => [
-                '類型' => 'meet_note', '議會代碼' => $row->議會代碼, '縣市' => $row->縣市, '屆' => $row->屆 ?? null,
-                '日期' => $row->日期 ?? null, '會議代碼' => $row->會議代碼, '場次代碼' => $row->場次代碼 ?? null,
-                'API路徑' => '/api/meet_note/' . rawurlencode($row->_id),
-            ],
-            'chunks' => array_map(function ($w) {
-                return ['text' => $w[1]];
-            }, VectorIndex::windows($text)),
-        ];
     }
 }
 

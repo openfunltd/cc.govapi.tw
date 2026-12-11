@@ -23,6 +23,7 @@ putenv('VEC_ELASTIC_PREFIX=cc-vec_'); // index 前綴，例如 cc-vec_bill-bge-m
 putenv('VEC_EMBED_URLS=http://localhost:11434');  // 相容 ollama /api/embed 的服務（要有 bge-m3），多台用逗號分隔
 putenv('VEC_EMBED_API_KEY=');         // embedding 服務需要的話放這裡（Authorization: Bearer），不需要就留空
 putenv('VEC_STORE_DIR=');             // 本地向量備份（SQLite）放哪，預設 {project}/.import-state
+putenv('IMPORT_VEC_MEET_NOTE_SQLITE=');  // 會議紀錄摘要算好的向量檔（SQLite，表 units），scripts/import-vectors.php 匯入
 
 // 匯入資料來源路徑（可指定絕對路徑，供不同主機使用）
 putenv('IMPORT_COUNCIL_CSV=');        // 議會.csv 路徑，預設 {project}/議會.csv

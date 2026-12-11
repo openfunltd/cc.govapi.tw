@@ -145,6 +145,11 @@ $jobs = [
         'watch'  => [getenv('IMPORT_MEET_NOTE_CSV') ?: ($dir . '/../meet_notes.csv')],
         'import' => ["{$php_bin} {$dir}/import-meet-note.php"],
     ],
+    // 會議紀錄摘要的向量（寫進向量 ES，不是一般 index）；沒設定 VEC_ELASTIC_URL 的環境不跑
+    'vec_meet_note' => [
+        'watch'  => [getenv('VEC_ELASTIC_URL') ? getenv('IMPORT_VEC_MEET_NOTE_SQLITE') : null],
+        'import' => ["{$php_bin} {$dir}/import-vectors.php meet_note"],
+    ],
     // meet_transcript 的來源是單一大檔案（約523萬筆），不像speech依議會+年月拆檔，所以
     // import-meet-transcript.php內部沒有做檔案層級跳過機制——這裡的watch簽章只決定
     // 「要不要整份重跑」，一旦判定要跑就是每次都整份重讀重寫（靠ES upsert語意保證安全）

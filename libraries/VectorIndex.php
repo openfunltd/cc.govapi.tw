@@ -412,7 +412,7 @@ class VectorIndex
                     '段號' => $i,
                     '標題' => $u['header'],
                     '內容' => $chunk['text'],
-                    '向量時間' => $now,
+                    '向量時間' => $u['embed_time'] ?? $now,
                     'vec' => $u['vecs'][$i],
                 ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
             }
