@@ -1869,7 +1869,10 @@ class InfoController extends MiniEngine_Controller
                 '/meet_videos?limit=100&' . urlencode('會議代碼') . '=' . urlencode($meet_code),
                 '本會議錄影'
             );
-            $this->view->meet_videos = $videos->meet_videos ?? [];
+            // 平台已經下架的影片播不了，網頁不顯示（API 仍查得到，標 已下架）
+            $this->view->meet_videos = array_values(array_filter($videos->meet_videos ?? [], function ($v) {
+                return empty($v->{'已下架'});
+            }));
         }
 
         $page = max(1, (int)($_GET['page'] ?? 1));

@@ -18,7 +18,7 @@
  *   列席名單：[{職稱, 姓名}, ...]，只有臺北市/基隆市/宜蘭縣有實作抽取（其餘縣市來源
  *     文件的列席欄位大多只寫「XX處長等N人」，抓不到完整姓名），其餘縣市固定空陣列
  * 衍生欄位：
- *   有錄影／錄影數：meet_videos.jsonl 裡「會議代碼」等於這場會議的影片支數
+ *   有錄影／錄影數：meet_videos.jsonl 裡「會議代碼」等於這場會議的影片支數（不算已下架的）
  *   議會代碼：從「縣市」欄位對照（CountyCodeHelper::getMap()）
  *   屆／會期代碼：「場次代碼」有值時查既有 sitting index 取得；場次代碼空白或查不到時，
  *     依議會代碼＋日期落在哪個會期／哪一屆任期推（SittingContext），推不出來才留空
@@ -126,7 +126,7 @@ if ($video_path && file_exists($video_path)) {
     $vfh = fopen($video_path, 'r');
     while (($line = fgets($vfh)) !== false) {
         $v = json_decode($line, true);
-        if (!empty($v['會議代碼'])) {
+        if (!empty($v['會議代碼']) && empty($v['已下架'])) {
             $video_count[$v['會議代碼']] = ($video_count[$v['會議代碼']] ?? 0) + 1;
         }
     }

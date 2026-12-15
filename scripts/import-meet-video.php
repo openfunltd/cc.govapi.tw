@@ -9,6 +9,7 @@
  * 來源：meet_videos.jsonl（IMPORT_MEET_VIDEO_JSONL），一支影片一行，已經對應好會議代碼
  * 衍生欄位：屆／會期代碼（有會議代碼時取該會議的場次；沒有就用議會代碼＋日期推，同 SittingContext）
  * Doc ID：影片代碼（例：ttt-yt-yqX0uYYQRjU）
+ * 已下架：平台上已經沒有的影片保留紀錄、標 已下架=true（目前只有苗栗縣有這兩個欄位）
  */
 
 include(__DIR__ . '/../init.inc.php');
@@ -52,6 +53,8 @@ $index_mapping = [
         ],
         '來源頁'       => ['type' => 'keyword', 'index' => false],
         '會期代碼'     => ['type' => 'keyword'],
+        '已下架'       => ['type' => 'boolean'],
+        '下架日期'     => ['type' => 'keyword'],
     ],
 ];
 
