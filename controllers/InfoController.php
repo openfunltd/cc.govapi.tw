@@ -993,7 +993,7 @@ class InfoController extends MiniEngine_Controller
         }
         $page = max(1, (int) ($_GET['page'] ?? 1));
         $r = CCAPI::externalQuery(
-            'https://elastic-govnews.api.openfun.dev/gov-news_announcements/_search?' . http_build_query([
+            'https://elastic-govnews.api.openfun.app/gov-news_announcements/_search?' . http_build_query([
                 'q' => $query,
                 'sort' => 'time:desc',
                 'size' => 20,

@@ -444,7 +444,7 @@ class SwaggerController extends MiniEngine_Controller
 
         $md .= "## 語意搜尋（向量索引）\n\n";
         $md .= "逐字稿、會議紀錄摘要、議案另外切成段落、用 `bge-m3` 算成 1024 維向量（cosine），放在歐噴的 Elasticsearch 唯讀代理 "
-             . "`https://elastic-ccvec.api.openfun.dev`。適合「找跟某個問題意思相近的質詢／議案」這種關鍵字比對不到的查詢；"
+             . "`https://elastic-ccvec.api.openfun.app`。適合「找跟某個問題意思相近的質詢／議案」這種關鍵字比對不到的查詢；"
              . "要精確篩選、統計還是用上面的 API。\n\n";
         $md .= "- **一定要帶 data.openfun.tw 的 Token**（`Authorization: Bearer {token}`），不接受匿名查詢，未帶回 401。取得方式同上方「開始之前」\n";
         $md .= "- 查詢語法就是 Elasticsearch 原生 `_search`；kNN 子句寫 `query_text`，代理會用 `bge-m3` 轉成向量，**不用也不要自己算向量**\n";
@@ -469,7 +469,7 @@ class SwaggerController extends MiniEngine_Controller
              . "再用語意搜尋補沒提到關鍵字的段落；可以在 kNN 的 `filter` 加 `{\"exists\": {\"field\": \"發言議員\"}}` 只找有議員發言的段落，"
              . "結果依 `人物代碼` 分組後，讀各段 `內容`（每句前面有發言人標記）歸納各議員的立場。\n\n";
         $md .= "```bash\n# 跟「國小學生書包太重」意思相近的台北市議會質詢，同一場會議只取最相近的一段\n"
-             . "curl https://elastic-ccvec.api.openfun.dev/cc-vec_meet_transcript/_search \\\n"
+             . "curl https://elastic-ccvec.api.openfun.app/cc-vec_meet_transcript/_search \\\n"
              . "  -H \"Authorization: Bearer YOUR_TOKEN\" -H \"Content-Type: application/json\" \\\n"
              . "  -d '{\"size\": 10, \"_source\": [\"標題\", \"內容\", \"發言人\", \"API路徑\"],\n"
              . "       \"knn\": {\"field\": \"vec\", \"query_text\": \"國小學生書包太重\", \"k\": 50, \"num_candidates\": 300,\n"
@@ -484,7 +484,7 @@ class SwaggerController extends MiniEngine_Controller
         $md .= "| 子網域 | `{議會代碼}{$postfix}` 只查該議會；`all{$postfix}` 跨議會查詢，未知議會代碼回傳 404 |\n";
         $md .= "| 背景知識 | `{$scheme}://{$host}/knowledge.md`（議會/議員等詞的精確定義，避免跟國會搞混） |\n";
         $md .= "| 全文搜尋 | `q=` 參數，中文自動片語比對；命中時多回傳 `{欄位}:highlight` |\n";
-        $md .= "| 語意搜尋 | `https://elastic-ccvec.api.openfun.dev/cc-vec_{meet_transcript,meet_note,bill,all}/_search`，kNN 寫 `query_text`，**必須帶 Token** |\n";
+        $md .= "| 語意搜尋 | `https://elastic-ccvec.api.openfun.app/cc-vec_{meet_transcript,meet_note,bill,all}/_search`，kNN 寫 `query_text`，**必須帶 Token** |\n";
 
         return $md;
     }
