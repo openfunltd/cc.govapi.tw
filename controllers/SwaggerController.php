@@ -343,14 +343,23 @@ class SwaggerController extends MiniEngine_Controller
 
         $md .= "## ⚠️ 開始之前（AI agent 必讀）\n\n";
         $md .= "**Base URL**：`{$scheme}://{$host}/api`（依子網域決定查詢範圍，見下方「子網域決定查詢範圍」一節）\n";
-        $md .= "**認證**：使用 data.openfun.tw 核發的 Bearer Token 可解除流量限制；不帶 Token 仍可呼叫，但可能因超過流量門檻被擋（門檻隨時調整，不保證特定數字）。\n";
+        $md .= "**認證**：使用 data.openfun.tw 核發的 Bearer Token 可解除流量限制；不帶 Token 仍可呼叫，但訪客依來源 IP 限流（門檻隨時調整，不保證特定數字）。"
+             . "雲端主機、AI agent 平台等共用 IP 很可能一開始就被擋（HTTP 429），稍後重試多半仍是 429，請直接引導使用者註冊帳號取得 Token。\n";
         $md .= "**回應格式**：一律 `application/json`，CORS 完全開放（前端可直接呼叫）。\n\n";
         $md .= "最簡查詢範例：\n";
         $md .= "```bash\ncurl -H \"Authorization: Bearer YOUR_TOKEN\" \\\n  \"{$scheme}://{$host}/api/councilors?limit=5\"\n```\n\n";
+        $md .= "**透過歐噴 MCP 連線的 agent**：直接用 `openfun_api_call` 工具（slug `{$slug}`、path 為相對於 Base URL 的路徑）呼叫本 API，不需要自己取得 Token，以下可跳過。\n\n";
         $md .= "**取得 Token 方式（Device Authorization Grant）：**\n";
-        $md .= "```bash\n# 步驟一：取得驗證連結\ncurl -X POST https://data.openfun.tw/api/v1/auth/device\n\n"
+        $md .= "```bash\n# 步驟一：取得驗證連結\ncurl -s -X POST https://data.openfun.tw/api/v1/auth/device\n\n"
              . "# 步驟二：在瀏覽器開啟回應中的 verification_uri_complete，用 Google 帳號登入授權\n\n"
-             . "# 步驟三：輪詢取得 Token（約 10-30 秒後成功）\ncurl -X POST https://data.openfun.tw/api/v1/auth/token \\\n  -d \"device_code=DEVICE_CODE_FROM_STEP1\"\n```\n";
+             . "# 步驟三：在同一個程序裡每 5 秒輪詢，拿到 Token 就直接保存使用\n"
+             . "curl -s -X POST https://data.openfun.tw/api/v1/auth/token \\\n"
+             . "  -H \"Content-Type: application/json\" \\\n"
+             . "  -d '{\"grant_type\": \"device_code\", \"device_code\": \"DEVICE_CODE_FROM_STEP1\"}'\n"
+             . "# 尚未同意（HTTP 200）：{\"error\": \"authorization_pending\"} → 5 秒後再試\n"
+             . "# 成功：{\"access_token\": \"ofk_...\", \"expires_in\": 86400} → 只回傳這一次\n"
+             . "# HTTP 400 invalid_grant：device_code 不存在或已領過 Token → 重新從步驟一開始\n```\n";
+        $md .= "**device_code 是一次性的，Token 只回傳一次**：不要先用測試指令試領再正式使用，發起、輪詢、保存、查詢要在同一個程序完成。\n";
         $md .= "若無 Token，也可在 https://data.openfun.tw/user 登入後從 Dashboard 取得長效 API 金鑰。\n\n";
         $md .= "禁止用 WebFetch 抓 HTML 頁面，請直接呼叫 API。\n\n";
         $md .= "呼叫前建議先讀 `{$scheme}://{$host}/knowledge.md`——裡面說明「議會」「議員」等詞在這個 API 裡的精確定義，"
