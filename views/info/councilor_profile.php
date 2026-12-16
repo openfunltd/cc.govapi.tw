@@ -58,7 +58,7 @@ $spans_multiple_councils = count(array_unique(array_map(fn($r) => $r->{'議會�
       <?php endif; ?>
       <?= info_election_status_badge($selected) ?>
       <?= info_departure_status_badge($selected) ?>
-      ・<?= htmlspecialchars($selected->{'黨籍'} ?? '—') ?>
+      ・<?= PartyHelper::icon($selected->{'黨籍'} ?? null) ?><?= htmlspecialchars($selected->{'黨籍'} ?? '—') ?>
       ・<?= htmlspecialchars(info_district_label($selected) ?: '—') ?>
     </p>
     <p class="small text-body-secondary mb-3">共任職 <?= count($records) ?> 屆</p>
@@ -119,7 +119,7 @@ $spans_multiple_councils = count(array_unique(array_map(fn($r) => $r->{'議會�
         </td>
         <td><?= htmlspecialchars($r->{'議會代碼'} ?? '') ?></td>
         <td><?= htmlspecialchars($r->{'_任期年份'} ?? '—') ?></td>
-        <td><?= htmlspecialchars($r->{'黨籍'} ?? '—') ?></td>
+        <td class="text-nowrap"><?= PartyHelper::icon($r->{'黨籍'} ?? null) ?><?= htmlspecialchars($r->{'黨籍'} ?? '—') ?></td>
         <td><?= htmlspecialchars($r->{'職稱'} ?? '') ?></td>
         <td><?= htmlspecialchars(info_district_label($r) ?: '—') ?></td>
         <td><?= info_election_status_badge($r) ?: '—' ?></td>
@@ -131,3 +131,6 @@ $spans_multiple_councils = count(array_unique(array_map(fn($r) => $r->{'議會�
     </tbody>
   </table>
 </div>
+<?php if (PartyHelper::anyIcon($records)): ?>
+<p class="text-end text-body-secondary mb-3" style="font-size: .75rem;"><?= htmlspecialchars(PartyHelper::SOURCE_LABEL) ?></p>
+<?php endif; ?>

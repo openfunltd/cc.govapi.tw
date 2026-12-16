@@ -40,7 +40,7 @@
           <?= info_departure_status_badge($c) ?>
         </div>
         <div class="text-body-secondary" style="font-size: 0.75rem;">
-          <?= htmlspecialchars($c->{'黨籍'} ?? '—') ?>
+          <?= PartyHelper::icon($c->{'黨籍'} ?? null, 14) ?><?= htmlspecialchars($c->{'黨籍'} ?? '—') ?>
           <?php // 有選區號碼的就是依選區分組，選區已經是分組標題，不重複顯示；沒有號碼的（立法委員依縣市分組）卡片仍顯示選區；不分區顯示名單排名 ?>
           <?php if ($is_party_list && ($c->{'號次'} ?? null)): ?>
           <br>名單第 <?= (int)$c->{'號次'} ?> 名
@@ -76,4 +76,7 @@
 <?php endif; ?>
 <?php endforeach; ?>
 <?php endforeach; ?>
+<?php if (PartyHelper::anyIcon(array_merge(...array_map(fn($g) => $g['councilors'] ?? [], array_values($this->councilors))))): ?>
+<p class="text-end text-body-secondary mb-3" style="font-size: .75rem;"><?= htmlspecialchars(PartyHelper::SOURCE_LABEL) ?></p>
+<?php endif; ?>
 <?php endif; ?>
