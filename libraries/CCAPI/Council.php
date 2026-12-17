@@ -55,7 +55,7 @@ class CCAPI_Council
      * 隱藏議會：子網域可以正常使用（只有知道網址的人看得到），但不出現在任何
      * 議會清單，all 跨議會查詢也會排除它的資料。用於新資料來源正式公開前的測試。
      */
-    protected static $hidden_councils = ['ly', 'na', 'tpg'];
+    protected static $hidden_councils = ['na', 'tpg'];
 
     /**
      * 不受隱藏議會限制的型別：all 查詢照常包含隱藏議會的資料。候選人先開放，讓跨選舉的

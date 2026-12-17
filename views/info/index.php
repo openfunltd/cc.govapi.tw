@@ -320,8 +320,8 @@ document.addEventListener('click', function (e) {
                 <?= $o->{'屆次'} ? htmlspecialchars(CCAPI_Council::termLabel($o->{'代碼'}, (int)$o->{'屆次'}, true)) : '無屆期資料' ?>
               </p>
               <ul class="list-unstyled small mb-3">
-                <li>👤 議長：<?= htmlspecialchars($o->{'議長姓名'} ?? '—') ?></li>
-                <li>🪑 議員人數：<?= is_null($o->{'議員人數'} ?? null) ? '—' : (int)$o->{'議員人數'} . ' 位' ?></li>
+                <li>👤 <?= htmlspecialchars(CCAPI_Council::localize('議長', $code)) ?>：<?= htmlspecialchars($o->{'議長姓名'} ?? '—') ?></li>
+                <li>🪑 <?= htmlspecialchars(CCAPI_Council::localize('議員', $code)) ?>人數：<?= is_null($o->{'議員人數'} ?? null) ? '—' : (int)$o->{'議員人數'} . ' 位' ?></li>
               </ul>
               <div class="small">
                 <span class="status-dot <?= $status ?>"></span>

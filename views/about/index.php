@@ -131,7 +131,8 @@
           <tr class="table-light"><td>鄉（鎮、市）</td><td>鄉（鎮、市）民代表會</td><td>代表</td><td>主席 / 副主席</td></tr>
         </tbody>
       </table>
-      <div class="alert alert-info small">ℹ️ 目前 CCAPI 只收錄<strong>直轄市議會</strong>與<strong>縣（市）議會</strong>共 36 個（含 14 個歷史廢止議會），不含鄉鎮市民代表會的議事資料；鄉鎮市長、鄉鎮市民代表、村里長的<strong>選舉</strong>資料則收錄在候選人裡。</div>
+      <div class="alert alert-info small">ℹ️ CCAPI 收錄的地方議會是<strong>直轄市議會</strong>與<strong>縣（市）議會</strong>共 36 個（含 14 個歷史廢止議會），不含鄉鎮市民代表會的議事資料；鄉鎮市長、鄉鎮市民代表、村里長的<strong>選舉</strong>資料則收錄在候選人裡。</div>
+      <div class="alert alert-secondary small">🏛 另外也收錄<strong>立法院</strong>（<a href="https://ly.cc.govapi.tw/info">ly.cc.govapi.tw</a>）的屆期、會期、立法委員、委員會、場次、會議與中央機關，可以跟地方議會一起查詢；立法院的議案、公報、逐字稿、法律、質詢、表決請查 <a href="https://ly.govapi.tw/" target="_blank" rel="noopener">ly.govapi.tw</a>。</div>
 
       <h5 class="mt-4">法定會議類型</h5>
       <table class="table table-sm table-bordered bg-white">

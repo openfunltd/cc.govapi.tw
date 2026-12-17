@@ -4,6 +4,7 @@ class CouncilHelper
 {
     protected static $councils = [
         'all'  => '全國（跨議會查詢）',
+        'ly'   => '立法院',
         'tpe'  => '臺北市議會',
         'nwt'  => '新北市議會',
         'txg'  => '臺中市議會',
@@ -32,6 +33,7 @@ class CouncilHelper
      * 各議會依地理分區分組，順序、分組方式跟 budget.openfun.app 首頁一致
      */
     protected static $regions = [
+        '中央' => ['ly'],
         '北部' => ['tpe', 'nwt', 'kee', 'tao', 'hsz', 'hsq', 'ila'],
         '中部' => ['mia', 'txg', 'cha', 'nan', 'yun'],
         '南部' => ['cyq', 'cyi', 'tnn', 'khh', 'pif', 'pen'],

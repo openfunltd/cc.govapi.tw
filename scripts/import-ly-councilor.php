@@ -23,7 +23,8 @@
  *   人物代碼  跟地方議員同一套的中選會人物代碼：同一個 bioId（立法院自己的跨屆委員編號）
  *             任何一屆對得到候選人，各屆都用那個人物代碼；都對不到才用 ly-bio-{bioId}，
  *             連 bioId 都還沒有的少數新就任委員用 ly-{屆}-{姓名}
- *   職稱      一律「立法委員」（來源沒有院長／副院長資訊）
+ *   職稱      「立法委員」；各屆院長、副院長來源沒有，用下面 $presiding 人工名單（維基百科「立法院院長」
+ *             「立法院副院長」條目，第2～11屆都沒有屆中更換），名單上的人職稱改成院長／副院長
  *   身分別    區域／平地原住民／山地原住民／全國不分區／僑居國外國民（從選區名稱判斷）
  *   區域      區域立委的縣市（從選區名稱取出），其他身分別留空
  *   當選狀態  到職日晚於該屆就職日的：不分區是「遞補」，其餘是「補選當選」
@@ -103,6 +104,20 @@ while (($line = fgets($fh)) !== false) {
 }
 fclose($fh);
 
+// 各屆院長、副院長（屆 => [院長, 副院長]），來源見檔案開頭「職稱」說明
+$presiding = [
+    2  => ['劉松藩', '王金平'],
+    3  => ['劉松藩', '王金平'],
+    4  => ['王金平', '饒穎奇'],
+    5  => ['王金平', '江丙坤'],
+    6  => ['王金平', '鍾榮吉'],
+    7  => ['王金平', '曾永權'],
+    8  => ['王金平', '洪秀柱'],
+    9  => ['蘇嘉全', '蔡其昌'],
+    10 => ['游錫堃', '蔡其昌'],
+    11 => ['韓國瑜', '江啟臣'],
+];
+
 $find_candidate = function ($term, $name, $identity) use ($cec_candidates, $name_key) {
     $list = $cec_candidates[$term][$name_key($name)] ?? [];
     $is_party_list = in_array($identity, ['全國不分區', '僑居國外國民'], true);
@@ -171,6 +186,12 @@ while (($line = fgets($fh)) !== false) {
     }
 
     $doc_id = "{$cc_code}-{$term}-{$name}";
+    $title = '立法委員';
+    if (($presiding[$term][0] ?? null) === $name) {
+        $title = '院長';
+    } elseif (($presiding[$term][1] ?? null) === $name) {
+        $title = '副院長';
+    }
     $doc = [
         '代碼'     => $doc_id,
         '人物代碼' => $cec_person ?: ($d->bioId ? "ly-bio-{$d->bioId}" : "ly-{$term}-{$name}"),
@@ -184,7 +205,7 @@ while (($line = fgets($fh)) !== false) {
         '黨籍'     => $d->party ?: null,
         '黨團'     => $d->partyGroup ?: null,
         '單位'     => '立法院',
-        '職稱'     => '立法委員',
+        '職稱'     => $title,
         '身分別'   => $identity,
         '區域'     => $region ?: null,
         '選區別'   => $area ?: null,
