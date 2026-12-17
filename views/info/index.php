@@ -321,9 +321,12 @@ document.addEventListener('click', function (e) {
               </p>
               <ul class="list-unstyled small mb-3">
                 <li>👤 <?= htmlspecialchars(CCAPI_Council::localize('議長', $code)) ?>：<?= htmlspecialchars($o->{'議長姓名'} ?? '—') ?></li>
-                <li>🪑 <?= htmlspecialchars(CCAPI_Council::localize('議員', $code)) ?>人數：<?= is_null($o->{'議員人數'} ?? null) ? '—' : (int)$o->{'議員人數'} . ' 位' ?><?php
-                  // 現存議會本屆有人卸任（遞補、辭職等）才拆開顯示；已廢除的議會整屆都已結束，不拆
-                  if (($o->{'現存'} ?? false) && isset($o->{'現任人數'}) && (int)$o->{'現任人數'} !== (int)$o->{'議員人數'}): ?>（現任 <?= (int)$o->{'現任人數'} ?>、非現任 <?= (int)$o->{'議員人數'} - (int)$o->{'現任人數'} ?>）<?php endif; ?></li>
+                <?php // 現存議會本屆有人卸任（遞補、辭職等）才拆成現任／非現任；已廢除的議會整屆都已結束，不拆 ?>
+                <?php if (($o->{'現存'} ?? false) && isset($o->{'現任人數'}) && (int)$o->{'現任人數'} !== (int)$o->{'議員人數'}): ?>
+                <li>🪑 <?= htmlspecialchars(CCAPI_Council::localize('議員', $code)) ?>人數 現任：<?= (int)$o->{'現任人數'} ?> 非現任：<?= (int)$o->{'議員人數'} - (int)$o->{'現任人數'} ?></li>
+                <?php else: ?>
+                <li>🪑 <?= htmlspecialchars(CCAPI_Council::localize('議員', $code)) ?>人數：<?= is_null($o->{'議員人數'} ?? null) ? '—' : (int)$o->{'議員人數'} . ' 位' ?></li>
+                <?php endif; ?>
               </ul>
               <div class="small">
                 <span class="status-dot <?= $status ?>"></span>
