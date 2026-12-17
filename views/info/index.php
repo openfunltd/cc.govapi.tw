@@ -25,7 +25,7 @@
     .status-dot.ongoing { background: #198754; }
     .status-dot.ended { background: #adb5bd; }
     .status-dot.none { background: #dee2e6; }
-    .councilor-card img { width: 100%; aspect-ratio: 3/4; object-fit: cover; background: #e9ecef; }
+    .councilor-card > img { width: 100%; aspect-ratio: 3/4; object-fit: cover; background: #e9ecef; }
   </style>
 </head>
 <body class="bg-light">
