@@ -218,7 +218,9 @@ while (($line = fgets($fh)) !== false) {
         '議會代碼' => $cc_code,
         '屆代碼'   => "{$cc_code}-{$term}",
         '屆次'     => $term,
-        '現況'     => ($d->leaveFlag ?? '') === '是' ? '已卸任' : '在任',
+        // 來源在辭職生效前就會標 leaveFlag（例如公告 12/25 生效的辭職），卸任日還沒到的仍算在任；
+        // 卸任日到了由 auto-refresh 的 ly_councilor 觸發重新匯入改成已卸任
+        '現況'     => (($d->leaveFlag ?? '') === '是' && (!$d->leaveDate || $d->leaveDate <= date('Y-m-d'))) ? '已卸任' : '在任',
         '卸任日'   => $d->leaveDate ?: null,
         '卸任原因' => ($d->leaveReason ?? '') ?: null,
     ];

@@ -260,6 +260,12 @@ $jobs = [
             getenv('IMPORT_CANDIDATE_PERSON_SOURCE_JSONL'),
         ],
         'import' => ["{$php_bin} {$dir}/import-ly-councilor.php"],
+        // 預定卸任日（來源先公告、之後才生效的辭職）到了，來源沒變也要重新匯入把現況改成已卸任
+        'extra_signature' => fn() => 'ly-due-leave:' . (Elastic::dbQuery('/{prefix}councilor/_count', 'POST', json_encode(['query' => ['bool' => ['must' => [
+            ['term' => ['議會代碼' => 'ly']],
+            ['term' => ['現況' => '在任']],
+            ['range' => ['卸任日' => ['lte' => date('Y-m-d')]]],
+        ]]]]))->count ?? 0),
     ],
     'ly_candidate' => [
         'watch'  => [
@@ -294,6 +300,9 @@ foreach ($jobs as $name => $job) {
     }
 
     $sig = watched_signature($watch);
+    if (isset($job['extra_signature'])) {
+        $sig = md5($sig . '|' . ($job['extra_signature'])());
+    }
     $changed = $force || $reset_all || (($state[$name] ?? null) !== $sig);
     if (!$changed) {
         echo "[{$name}] 來源沒有變化，略過\n";

@@ -34,6 +34,7 @@ $index_mapping = [
         '議長姓名'   => ['type' => 'keyword'],
         '副議長姓名' => ['type' => 'keyword'],
         '議員人數'   => ['type' => 'integer'],
+        '現任人數'   => ['type' => 'integer'],
         '會期'       => ['type' => 'object', 'dynamic' => true],
         '場次'       => ['type' => 'nested', 'dynamic' => true],
         'updated_at' => ['type' => 'date', 'format' => 'yyyy-MM-dd'],
@@ -46,7 +47,11 @@ if ($reset) {
 }
 
 try { Elastic::createIndex('overview', $index_mapping); error_log("Created index: overview"); }
-catch (Exception $e) { error_log("Index exists: " . $e->getMessage()); }
+catch (Exception $e) {
+    error_log("Index exists: " . $e->getMessage());
+    // 既有 index 補上後來加的欄位（例如 現任人數）
+    Elastic::dbQuery('/{prefix}overview/_mapping', 'PUT', json_encode(['properties' => $index_mapping['properties']]));
+}
 
 // ── 1. 取得議會 ──────────────────────────────────────────────────────────────
 // 已廢除的議會（國民大會、臺灣省議會）也要有快照：/info 沒帶屆次時靠這裡的「屆次」導向最後一屆
@@ -109,7 +114,8 @@ function find_councilor_name($cc, $term_no, $title)
     return $r->hits->hits[0]->_source->{'姓名'} ?? null;
 }
 
-function count_councilors($cc, $term_no)
+// $current_only：只算現任（現況是「在任」或沒填），不含已卸任、狀態不明
+function count_councilors($cc, $term_no, $current_only = false)
 {
     $q = [
         'query' => ['bool' => ['must' => [
@@ -117,6 +123,9 @@ function count_councilors($cc, $term_no)
             ['term' => ['屆次' => $term_no]],
         ]]],
     ];
+    if ($current_only) {
+        $q['query']['bool']['must_not'] = [['terms' => ['現況' => ['已卸任', '狀態不明']]]];
+    }
     $r = Elastic::dbQuery('/{prefix}councilor/_count', 'POST', json_encode($q));
     return (int)($r->count ?? 0);
 }
@@ -221,6 +230,7 @@ foreach ($councils as $cc => $council) {
     $speaker = null;
     $deputy_speaker = null;
     $councilor_count = null;
+    $current_count = null;
 
     // 已廢除的議會最後一屆沒有議員資料（國民大會第 4 屆任務型國代）：改用最近一屆有議員資料的，
     // 不然 /info 導過去是空名單
@@ -239,6 +249,7 @@ foreach ($councils as $cc => $council) {
         $speaker = find_councilor_name($cc, $term_no, CCAPI_Council::localize('議長', $cc));
         $deputy_speaker = find_councilor_name($cc, $term_no, CCAPI_Council::localize('副議長', $cc));
         $councilor_count = count_councilors($cc, $term_no);
+        $current_count = count_councilors($cc, $term_no, true);
     }
 
     $session_doc = null;
@@ -278,6 +289,7 @@ foreach ($councils as $cc => $council) {
         '議長姓名'   => $speaker,
         '副議長姓名' => $deputy_speaker,
         '議員人數'   => $councilor_count,
+        '現任人數'   => $current_count,
         '會期'       => $session_doc,
         '場次'       => $sittings,
         'updated_at' => $today_str,
