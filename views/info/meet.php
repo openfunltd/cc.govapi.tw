@@ -107,6 +107,11 @@ function meet_speech_avatar_html($s) {
   if (($_GET['tab'] ?? '') === 'video' && $has_videos) {
       $default_pane = 'video';
   }
+  // 立法院的逐字稿、公報發言、會議影片都在 LyMeet（場次代碼去掉 ly- 就是它的會議代碼），這裡不另外整合
+  $lymeet_url = null;
+  if (($meet->{'議會代碼'} ?? '') === 'ly' && preg_match('/^ly-(.+)$/u', $meet->{'場次代碼'} ?? '', $m)) {
+      $lymeet_url = LyApiHelper::lymeetUrl($m[1], $meet->{'日期'} ?? null);
+  }
 ?>
 
 <ul class="nav nav-pills mb-3" id="meet-outer-tabs" role="tablist">
@@ -116,12 +121,18 @@ function meet_speech_avatar_html($s) {
       ℹ️ 會議資訊
     </button>
   </li>
+  <?php if (!$lymeet_url): ?>
   <li class="nav-item" role="presentation">
     <button class="nav-link <?= $default_pane === 'notes' ? 'active' : '' ?>" data-bs-toggle="pill"
             data-bs-target="#meet-pane-notes" type="button" role="tab">
       📝 速記錄<?= $has_notes ? ' (' . count($notes) . ')' : '' ?>
     </button>
   </li>
+  <?php else: ?>
+  <li class="nav-item">
+    <a class="nav-link" href="<?= htmlspecialchars($lymeet_url) ?>" target="_blank" rel="noopener">📄 逐字稿與影片（LyMeet）↗</a>
+  </li>
+  <?php endif; ?>
   <?php if ($has_transcript): ?>
   <li class="nav-item" role="presentation">
     <button class="nav-link <?= $default_pane === 'transcript' ? 'active' : '' ?>" data-bs-toggle="pill"
@@ -204,7 +215,7 @@ function meet_speech_avatar_html($s) {
       <p class="small mt-2"><?= htmlspecialchars(implode('、', (array) $attend)) ?></p>
     </details>
     <?php endif; ?>
-    <?php if (!$has_notes && !$has_transcript): ?>
+    <?php if (!$has_notes && !$has_transcript && !$lymeet_url): ?>
     <div class="alert alert-light border">本場會議尚無速記或逐字稿資料</div>
     <?php endif; ?>
   </div>

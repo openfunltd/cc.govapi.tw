@@ -3,11 +3,15 @@ $cc_code = $this->cc_code;
 $term_no = $this->term_no;
 ?>
 
+<?php if ($cc_code === 'ly'): ?>
+<p class="small text-body-secondary mb-3">立法院議案資料即時來自 <a href="https://ly.govapi.tw/" target="_blank" rel="noopener">ly.govapi.tw</a>。</p>
+<?php else: ?>
 <div class="alert alert-light border small mb-3">
   議案是當天大會/委員會實際在審的個別提案內容，跟「會期」「場次」不是同一顆粒度。
   目前只有部分議會有這份資料，涵蓋範圍持續擴充中；也還沒辦法連到精確的會期或場次，
   只能知道大概是哪一屆。
 </div>
+<?php endif; ?>
 
 <div class="input-group mb-3">
   <span class="input-group-text">🔍</span>
@@ -40,7 +44,7 @@ $term_no = $this->term_no;
 
 <script>
 (function () {
-  var apiBase = <?= json_encode(TypeHelper::getApiUrl('bill')) ?>;
+  var apiBase = <?= json_encode($cc_code === 'ly' ? '/info/lyapi/bills' : TypeHelper::getApiUrl('bill')) ?>;
   var ccCode = <?= json_encode($cc_code) ?>;
   var termNo = <?= json_encode($term_no) ?>;
   var pageSize = 10;

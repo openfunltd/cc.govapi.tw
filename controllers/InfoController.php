@@ -30,6 +30,14 @@ class InfoController extends MiniEngine_Controller
         // 預設 og 內容，各分支視情況覆蓋成更具體的版本（給社群分享／預覽卡片用）
         $this->setOg('地方議會開放資料 — cc.govapi.tw', '台灣各縣市議會的議員、會期、議案、逐字稿等開放資料。');
 
+        // 立法院議案列表頁（views/info/bills.php）的前端查詢：轉給 ly.govapi.tw，欄位換成本站的
+        if ($term_no === 'lyapi' && $tab === 'bills' && $cc_code === 'ly') {
+            $r = LyApiHelper::query(LyApiHelper::billListQuery($this->rawQueryParams()));
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode($r ? LyApiHelper::billListToCc($r) : ['total' => 0, 'bills' => [], 'aggs' => [], 'error' => '暫時無法取得立法院議案資料'], JSON_UNESCAPED_UNICODE);
+            return $this->noview();
+        }
+
         // 逐字稿搜尋：全國跟單一議會子網域都適用，不屬於屆次路由，前端 JS 直接呼叫
         // /transcripts API 做 crossfilter，這裡只需要準備頁面骨架
         if ($term_no === 'search') {
@@ -252,8 +260,12 @@ class InfoController extends MiniEngine_Controller
                 $this->loadCommitteeMembers($term_no);
                 break;
             case 'bill':
-                $bill = $this->loadBillDetail($sub_id);
-                $this->resolveBillPeople($bill);
+                if ($cc_code === 'ly') {
+                    $bill = $this->loadLyBillDetail($sub_id);
+                } else {
+                    $bill = $this->loadBillDetail($sub_id);
+                    $this->resolveBillPeople($bill);
+                }
                 $this->view->bill_detail = $bill;
                 if ($bill) {
                     $this->setOg(
@@ -1941,6 +1953,53 @@ class InfoController extends MiniEngine_Controller
     /**
      * 議案單筆詳情頁：對應單一議案代碼，顯示完整欄位（案由/說明/辦法/審查意見/議決全文）
      */
+    /**
+     * 原始查詢字串拆成 key => [值...]（$_GET 遇到同名參數只留最後一個，議案列表的 sort 等參數會重複）
+     */
+    protected function rawQueryParams()
+    {
+        $params = [];
+        foreach (explode('&', $_SERVER['QUERY_STRING'] ?? '') as $pair) {
+            if ($pair === '') {
+                continue;
+            }
+            [$key, $value] = array_pad(explode('=', $pair, 2), 2, '');
+            $params[urldecode($key)][] = urldecode($value);
+        }
+        return $params;
+    }
+
+    /**
+     * 立法院議案：向 ly.govapi.tw 查，提案人／連署人用「屆＋姓名」對應立法委員的人物代碼（連到個人頁）
+     */
+    protected function loadLyBillDetail($bill_code)
+    {
+        if (!$bill_code || !preg_match('/^\d+$/', $bill_code)) {
+            return null;
+        }
+        $r = LyApiHelper::query('/bill/' . rawurlencode($bill_code));
+        if (!$r || ($r->error ?? true)) {
+            return null;
+        }
+        $bill = LyApiHelper::billToCc($r->data);
+        $names = array_unique(array_merge($bill->{'提案人名單'}, $bill->{'連署人名單'}));
+        $person_by_name = [];
+        if ($names && $bill->{'屆'}) {
+            $qs = '/councilors?limit=' . count($names) . '&' . urlencode('議會代碼') . '=ly&' . urlencode('屆次') . '=' . (int) $bill->{'屆'};
+            foreach ($names as $name) {
+                $qs .= '&' . urlencode('姓名') . '=' . urlencode($name);
+            }
+            $c = CCAPI::apiQuery($qs, '立法院議案提案人／連署人對應立法委員');
+            foreach (($c->councilors ?? []) as $row) {
+                $person_by_name[$row->{'姓名'}] = $row->{'人物代碼'} ?? null;
+            }
+        }
+        foreach (['提案人名單' => '提案人結構', '連署人名單' => '連署人結構'] as $from => $to) {
+            $bill->{$to} = array_map(fn($name) => (object) ['姓名' => $name, '人物代碼' => $person_by_name[$name] ?? null], $bill->{$from});
+        }
+        return $bill;
+    }
+
     protected function loadBillDetail($bill_code)
     {
         if (!$bill_code) {
@@ -2282,6 +2341,10 @@ class InfoController extends MiniEngine_Controller
         $cc_code = $records[0]->{'議會代碼'};
         $page = max(1, (int) ($_GET['page'] ?? 1));
         $term = (string) ($_GET['term'] ?? '');
+        if ($cc_code === 'ly') {
+            $this->loadLyCouncilorBills($records, $page, $term);
+            return;
+        }
         $qs = urlencode('議會代碼') . '=' . urlencode($cc_code);
         // 名冊各屆姓名寫法可能不同（原住民族議員有沒有加羅馬拼音），每種寫法都查（同欄位多值是「或」）
         $names = array_unique(array_map(fn($r) => CCAPI_Type_Bill::proposerKey($r->{'姓名'} ?? ''), $records));
@@ -2324,6 +2387,53 @@ class InfoController extends MiniEngine_Controller
                 $groups[$key] = (object)['屆' => $term_no, 'items' => []];
             }
             $groups[$key]->items[] = $b;
+        }
+        krsort($groups, SORT_NUMERIC);
+        $this->view->bill_groups = array_values($groups);
+    }
+
+    /**
+     * 立法委員的提案記錄：向 ly.govapi.tw 查「提案人」是這位委員的議案（各屆姓名寫法都查）
+     */
+    protected function loadLyCouncilorBills($records, $page, $term)
+    {
+        $names = [];
+        foreach ($records as $r) {
+            if (($r->{'議會代碼'} ?? '') === 'ly' && ($r->{'姓名'} ?? '') !== '') {
+                $names[$r->{'姓名'}] = true;
+            }
+        }
+        $qs = implode('&', array_map(fn($n) => rawurlencode('提案人') . '=' . rawurlencode($n), array_keys($names)));
+        if ($qs === '') {
+            return;
+        }
+        $agg = LyApiHelper::query('/bills?limit=0&' . $qs . '&agg=' . rawurlencode('屆'));
+        $counts = [];
+        foreach (($agg->aggs[0]->buckets ?? []) as $b) {
+            $counts[(string) $b->{'屆'}] = $b->count;
+        }
+        krsort($counts, SORT_NUMERIC);
+        if (!isset($counts[$term])) {
+            $term = '';
+        }
+        $this->view->bill_terms = $counts;
+        $this->view->bill_term = $term;
+        $this->view->bill_all_total = $agg->total ?? array_sum($counts);
+        $this->view->bill_source = 'ly';
+
+        $r = LyApiHelper::query('/bills?limit=50&page=' . $page . '&' . $qs
+            . ($term !== '' ? '&' . rawurlencode('屆') . '=' . rawurlencode($term) : ''));
+        $this->view->bill_total = $r->total ?? 0;
+        $this->view->bill_page = $page;
+        $this->view->bill_total_page = (int) ($r->total_page ?? 0);
+        $groups = [];
+        foreach (($r->bills ?? []) as $b) {
+            $bill = LyApiHelper::billToCc($b);
+            $key = $bill->{'屆'} ?? 0;
+            if (!isset($groups[$key])) {
+                $groups[$key] = (object) ['屆' => $bill->{'屆'}, 'items' => []];
+            }
+            $groups[$key]->items[] = $bill;
         }
         krsort($groups, SORT_NUMERIC);
         $this->view->bill_groups = array_values($groups);

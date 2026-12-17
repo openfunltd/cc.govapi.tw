@@ -20,16 +20,19 @@ $bill_url = function ($term_no, $page_no) use ($person_code) {
 };
 ?>
 
+<?php $is_ly = ($this->bill_source ?? '') === 'ly'; ?>
+<?php if (!$is_ly): ?>
 <div class="alert alert-light border small">
   「提案人」欄位直接來自議案資料的原始記錄（不是關鍵字猜測），但目前議案只涵蓋
   少數議會、且沒有精確的會期/場次關聯，「屆」是從來源檔名解析出來的推測值。
 </div>
+<?php endif; ?>
 
 <?php if (!$total): ?>
-<div class="alert alert-light border"><?= htmlspecialchars(CouncilHelper::t('找不到這位議員的提案記錄（目前議案資料只涵蓋少數議會）')) ?></div>
+<div class="alert alert-light border"><?= htmlspecialchars($is_ly ? '找不到這位立法委員的提案記錄' : CouncilHelper::t('找不到這位議員的提案記錄（目前議案資料只涵蓋少數議會）')) ?></div>
 <?php else: ?>
 
-<p class="small text-body-secondary">共找到 <?= number_format($all_total) ?> 筆議案（含聯合提案），來自 <?= count($terms) ?> 個屆次（依屆次新到舊排列）</p>
+<p class="small text-body-secondary">共找到 <?= number_format($all_total) ?> 筆議案<?= $is_ly ? '（立法院議案資料來自 ly.govapi.tw）' : '（含聯合提案）' ?>，來自 <?= count($terms) ?> 個屆次（依屆次新到舊排列）</p>
 
 <?php if (count($terms) > 1): ?>
 <div class="d-flex flex-wrap gap-1 mb-3">
@@ -48,7 +51,7 @@ $bill_url = function ($term_no, $page_no) use ($person_code) {
   </div>
   <div class="list-group list-group-flush">
     <?php foreach ($group->items as $b): ?>
-    <?php $href = '/info/' . (int)($group->{'屆'} ?? 0) . '/bill/' . urlencode($b->{'代碼'}); ?>
+    <?php $href = ($is_ly ? 'https://ly' . (getenv('CCAPI_DOMAIN_POSTFIX') ?: '.cc.govapi.tw') : '') . '/info/' . (int)($group->{'屆'} ?? 0) . '/bill/' . urlencode($b->{'代碼'}); ?>
     <a href="<?= htmlspecialchars($href) ?>" class="list-group-item list-group-item-action">
       <div class="small fw-semibold">
         <?= htmlspecialchars($b->{'案號'} ?? '') ?>

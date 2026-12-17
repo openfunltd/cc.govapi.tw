@@ -52,7 +52,12 @@ function bill_person_links($structured, $plain) {
   <?php if ($b->{'備註'} ?? null): ?>
   ・備註：<?= htmlspecialchars($b->{'備註'}) ?>
   <?php endif; ?>
-  <?php if ($b->{'會議代碼'} ?? null): ?>
+  <?php if ($b->{'提案日期'} ?? null): ?>
+  ・提案日期：<?= htmlspecialchars($b->{'提案日期'}) ?>
+  <?php endif; ?>
+  <?php if ($b->{'提案會議網址'} ?? null): ?>
+  ・<a href="<?= htmlspecialchars($b->{'提案會議網址'}) ?>" target="_blank" rel="noopener">提案會議：<?= htmlspecialchars($b->{'提案會議名稱'} ?? '') ?>（LyMeet）↗</a>
+  <?php elseif ($b->{'會議代碼'} ?? null): ?>
   ・<a href="/info/<?= (int)($b->{'屆'} ?? 0) ?>/sessions/<?= urlencode($b->{'會議代碼'}) ?>">查看提案會議 &rarr;</a>
   <?php endif; ?>
 </p>
@@ -92,6 +97,18 @@ $sections = [
       <div style="white-space: pre-wrap;"><?= htmlspecialchars($p->{'結果'}) ?></div>
       <?php endif; ?>
     </li>
+    <?php endforeach; ?>
+  </ul>
+</div>
+<?php endif; ?>
+
+<?php $attachments = $b->{'相關附件'} ?? []; ?>
+<?php if ($attachments): ?>
+<div class="card shadow-sm mb-3">
+  <div class="card-header py-2"><strong class="small">相關附件</strong></div>
+  <ul class="list-group list-group-flush small">
+    <?php foreach ($attachments as $f): ?>
+    <li class="list-group-item py-2"><a href="<?= htmlspecialchars($f->{'網址'} ?? '') ?>" target="_blank" rel="noopener"><?= htmlspecialchars(($f->{'名稱'} ?? '') ?: '附件') ?></a></li>
     <?php endforeach; ?>
   </ul>
 </div>
