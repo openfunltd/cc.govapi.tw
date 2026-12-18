@@ -75,6 +75,15 @@ class CCAPI_Type_Declaration extends CCAPI_Type
         return ['申報日>'];
     }
 
+    /** skill.md 這個型別的「使用提示」（給 AI agent 的查詢注意事項） */
+    public static function skillNotes()
+    {
+        return [
+            '一筆約 2KB（`來源`、`服務機關紀錄`、`總金額`、`各類金額` 較長）：列表先取 `姓名`、`種類`、`申報類別`、`申報日`、`出版日`，要看金額再查單筆或縮小 `limit`',
+            '「變動財產申報」的 `申報類別` 是空的，通常跟同一天的定期申報成對出現',
+        ];
+    }
+
     public static function defaultLimit()
     {
         return 100;

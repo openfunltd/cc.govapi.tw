@@ -406,7 +406,7 @@ class SwaggerController extends MiniEngine_Controller
             }
             $md .= "- `{$code}` — {$name}\n";
         }
-        $md .= "\n";
+        $md .= "\n已改制、廢除的議會（例 `tpq` 臺北縣議會、`txq` 臺中縣議會、`khq` 高雄縣議會）不在上面清單，但歷史資料裡會出現，代碼與名稱用 `/councils?現存=false&output_fields=代碼&output_fields=議會名稱` 查。\n\n";
 
         $md .= "## 共用查詢參數（適用於下方所有型別的「列表」endpoint）\n\n";
         $md .= "- `q={關鍵字}`：全文搜尋，可搜尋欄位見各型別「查詢欄位」。中文查詢會自動依空白斷詞，"
@@ -423,7 +423,9 @@ class SwaggerController extends MiniEngine_Controller
              . "或直接寫進 `path`（`/meet_transcripts?日期:2025-12-01,`）都可以；有套用時回應會有 `range` 欄位\n";
         $md .= "- `agg={filter欄位}`：依欄位分群統計筆數；可重複帶多個 `agg=`；同一個 `agg=` 裡用逗號可做多層分群"
              . "（例：`agg=議會代碼,黨籍`）。回傳結果在 `aggs` 陣列裡，每個 bucket 有該欄位值與 `count`。"
-             . "最外層預設最多 100 個 bucket，可用 `agg_size=`（上限 1000）調大，例如一個議會監督的機關超過 100 個時\n";
+             . "最外層預設最多 100 個 bucket，可用 `agg_size=`（上限 1000）調大，例如一個議會監督的機關超過 100 個時。"
+             . "多層分群會把每一層都回傳一份（`agg=A,B` 會有 `A` 和 `A,B` 兩組），每組依筆數排序後最多回傳 max(100, `agg_size`) 個組合，內層每個值最多 100 個；"
+             . "某一層欄位沒有值的資料不會出現在多層結果裡。高基數欄位（例 候選人的 `選舉代碼`）不要開到 1000，回應會超過 50KB\n";
         $md .= "- `sort={filter欄位}<` 或 `>`：排序，`<` 升冪、`>` 降冪，可重複帶多個欄位\n";
         $md .= "- `output_fields={欄位}`：限制回傳欄位，可重複帶，可以用點號取巢狀欄位（例 `其他欄位.推薦之政黨`）；"
              . "不認得的欄位會被略過、不報錯。可放的欄位不限篩選欄位，不確定有哪些欄位時先用 `limit=1` 不帶 `output_fields` 看一筆。"

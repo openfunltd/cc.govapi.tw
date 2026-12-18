@@ -69,6 +69,14 @@ class CCAPI_Type_MeetNote extends CCAPI_Type
         return [];
     }
 
+    /** skill.md 這個型別的「使用提示」（給 AI agent 的查詢注意事項） */
+    public static function skillNotes()
+    {
+        return [
+            '有些議會（例如臺南）的摘要只有「詳如次頁」「詳聯席審查日報表」這類佔位文字，讀到這種內容就改讀逐字稿；沒有逐字稿時只能請使用者看 `來源網址` 的原始檔案',
+        ];
+    }
+
     public static function defaultLimit()
     {
         return 20;

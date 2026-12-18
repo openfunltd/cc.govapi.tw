@@ -17,7 +17,7 @@
  * 對應方式（都只接受確定的對應，對不到就留空）：
  *   人物：申報人屬性的候選人代碼 → candidate 的人物代碼、議會代碼
  *   機關：服務機關名稱跟 agency 的全名完全相同，或跟立法院中央機關的名稱／舊名稱完全相同 → 機關的代碼、議會代碼
- *   議會代碼：候選人與機關對到的議會（可能好幾個），用來讓各議會子網域查得到
+ *   議會代碼：候選人、機關、服務機關是議會本身時的那個議會（可能好幾個），用來讓各議會子網域查得到
  *
  * Doc ID：來源編號（例：廉政專刊第136期-254，期別＋頁碼）
  */
@@ -152,6 +152,17 @@ foreach ($r->hits->hits ?? [] as $h) {
         $add_agency($a->舊名稱 ?? null, $a);
     }
 }
+// 議會本身（服務機關是「臺北市議會」這種）不在 agency 裡：議會名稱 → 議會代碼，含已改制的舊議會
+$council_by_name = [];
+$r = Elastic::dbQuery("/{$prefix}council/_search", 'POST', json_encode(['size' => 200, '_source' => ['代碼', '議會名稱']]));
+foreach ($r->hits->hits ?? [] as $h) {
+    if (($h->_source->議會名稱 ?? '') !== '') {
+        $council_by_name[$h->_source->議會名稱] = $h->_source->代碼;
+    }
+}
+$find_council = function ($name) use ($council_by_name) {
+    return $council_by_name[$name] ?? $council_by_name[str_replace('台', '臺', $name)] ?? null;
+};
 $find_agency = function ($name) use ($agency_by_name) {
     $hits = $agency_by_name[$name] ?? $agency_by_name[str_replace('台', '臺', $name)] ?? [];
     return count($hits) === 1 ? reset($hits) : null;
@@ -232,6 +243,8 @@ foreach (scandir($json_dir) as $person_dir) {
             if ($a) {
                 $agency_codes[] = $a->代碼;
                 $councils[] = $a->議會代碼;
+            } elseif ($cc = $find_council($o['服務機關'] ?? '')) {
+                $councils[] = $cc;
             }
         }
 

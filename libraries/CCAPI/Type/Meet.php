@@ -90,7 +90,7 @@ class CCAPI_Type_Meet extends CCAPI_Type
         return [
             '最近的會議：`sort=日期>`，例 `/meets?有逐字稿=true&sort=日期>&limit=5&output_fields=代碼&output_fields=日期&output_fields=委員會或主旨`',
             '`列席名單`、`來源檔案`、`小節清單` 很長，不需要時不要取',
-            '整理一場會議的重點：有速記（`有速記=true`）時先讀 `/meet_notes?會議代碼=…` 的摘要，比分頁讀整場逐字稿省很多次呼叫；要引用原話再讀逐字稿',
+            '整理一場會議的重點：有速記（`有速記=true`）時先讀 `/meet_notes?會議代碼=…` 的摘要，比分頁讀整場逐字稿省很多次呼叫；要引用原話再讀逐字稿。摘要只有「詳如次頁」這類佔位文字的議會（例如臺南）要改讀逐字稿',
         ];
     }
 

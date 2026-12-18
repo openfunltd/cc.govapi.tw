@@ -77,13 +77,13 @@ class CCAPI_Type_Candidate extends CCAPI_Type
             ],
             'code_match' => [
                 'es_field' => 'code_match',
-                'description' => '候選人代碼比對方式，代表可信度：exact／name_only／subsequence／cjk（皆為高或中高可信度）／cell-image-row-anchor（沒比對到候選人名冊，靠「姓名 OCR 命中名單當錨點、依列序推算」對出來的，可信度較低），沒有這個欄位代表沒比對到',
+                'description' => '候選人代碼比對方式（可信度）：exact、name_only、subsequence、cjk 是高或中高；cell-image-row-anchor 是靠 OCR 姓名當錨點依列序推算，可信度較低；沒有這個欄位代表沒比對到',
                 'type' => 'string',
                 'enum' => ['exact', 'name_only', 'subsequence', 'cjk', 'cell-image-row-anchor'],
             ],
             '學歷來源' => [
                 'es_field' => '學歷來源',
-                'description' => '「學歷」欄位內容是否可用：text=可用；text-garbled=文字層抽出來是亂碼、不可當文字用；cell-image-vision=AI 視覺模型辨識裁切後的欄位圖片得出的文字（不是 PDF 文字層，仍可當文字用，但準確度可能略低，細節見 note）；paddleocr=PaddleOCR 辨識公報圖片得出的文字（村里長公報中沒有文字層的部分，準確度可能略低）；沒有這個欄位代表學歷是圖片或空白',
+                'description' => '「學歷」欄位內容是否可用：text=PDF 文字層；text-garbled=亂碼、不可用；cell-image-vision、paddleocr=從圖片辨識出的文字（可用，準確度略低）；沒有這個欄位代表學歷是圖片或空白',
                 'type' => 'string',
                 'enum' => ['text', 'text-garbled', 'cell-image-vision', 'paddleocr'],
             ],
@@ -95,7 +95,7 @@ class CCAPI_Type_Candidate extends CCAPI_Type
             ],
             '政見來源' => [
                 'es_field' => '政見來源',
-                'description' => '「政見」欄位內容是否可用：text=可用；text-garbled=文字層抽出來是亂碼、不可當文字用；cell-image-vision=AI 視覺模型辨識裁切後的欄位圖片得出的文字；manifesto-image-vision=政見整欄是一張圖時，AI 視覺模型直接辨識整張圖得出的文字（政見欄最常見這種來源）；page-image-vision=整頁都是掃描圖、逐頁辨識出來的文字；paddleocr=PaddleOCR 辨識公報圖片得出的文字（村里長公報中沒有文字層的部分）（以上辨識來源皆不是 PDF 文字層，仍可當文字用，但準確度可能略低，細節見 note）；沒有這個欄位代表政見是圖片或空白（見「政見圖路徑」）',
+                'description' => '「政見」欄位內容是否可用：text=PDF 文字層；text-garbled=亂碼、不可用；cell-image-vision、manifesto-image-vision（整欄是圖，最常見）、page-image-vision（整頁掃描）、paddleocr=從圖片辨識出的文字（可用，準確度略低）；沒有這個欄位代表政見是圖片或空白（見「政見圖路徑」）',
                 'type' => 'string',
                 'enum' => ['text', 'text-garbled', 'cell-image-vision', 'manifesto-image-vision', 'page-image-vision', 'paddleocr'],
             ],
@@ -161,6 +161,8 @@ class CCAPI_Type_Candidate extends CCAPI_Type
             '查某選區開票結果：用議會子網域加 `選舉代碼＋選區別`，例 `https://tnn.cc.govapi.tw/api/candidates?選舉代碼=ELC-T1-115&選區別=第01選舉區&sort=得票排名<&limit=20&output_fields=姓名&output_fields=得票數&output_fields=得票率&output_fields=當選&output_fields=其他欄位.推薦之政黨`',
             '常用回傳欄位（不能篩選，但可以放進 `output_fields`）：`選舉名稱`、`號次`、`得票數`、`得票率`、`學歷`、`經歷`、`政見`；政黨在 `其他欄位.推薦之政黨`，性別、出生年月日也在 `其他欄位` 底下（`output_fields` 可以用點號取巢狀欄位）',
             '議員、立委、國大代表、省議員候選人沒有 `參選職位`；多層 `agg` 某一層缺值的文件不會出現在結果裡，所以 `agg=選舉代碼,參選職位` 會漏掉議員選舉，請先單層分群',
+            '選舉代碼還有兩種變體：重行選舉在後面加行政區代碼（例 111 年嘉義市長是 `ELC-C2-111-10020`）；補選是 `BEL-{種類}-{原選舉年}:{投票日}:{行政區代碼}`（例 `BEL-V0-111:20240928:64000050084`），**補選的 `年份` 是原選舉年，不是投票年**，查某段期間的補選要用原選舉年篩選再看代碼裡的投票日。跨年比較縣市長等職位時，用 `參選職位=縣市長&參選職位=直轄市長&年份=111&年份=115&當選=true` 比用選舉代碼不容易漏',
+            '`其他欄位.推薦之政黨` 沒有政黨的寫法不統一（「無」「無黨籍及未經政黨推薦」），比較時要合併',
         ];
     }
 
