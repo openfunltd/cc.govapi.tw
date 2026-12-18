@@ -96,6 +96,7 @@
               <p class="card-text small text-body-secondary"><code>skill.md</code> 說明 API 怎麼呼叫，<code>knowledge.md</code> 說明資料定義與容易誤解的地方，可直接交給 AI Agent 讀取。</p>
               <a href="/skill.md" class="btn btn-sm btn-outline-dark">skill.md</a>
               <a href="/knowledge.md" class="btn btn-sm btn-outline-dark">knowledge.md</a>
+              <a href="/about/mcp" class="btn btn-sm btn-dark">使用 AI MCP</a>
             </div>
           </div>
         </div>

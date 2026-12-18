@@ -108,6 +108,16 @@ class CCAPI_Type_MeetTranscript extends CCAPI_Type
     /**
      * 單一場會議可能有數百筆逐句發言，list 預設筆數故意偏小
      */
+    /** skill.md 這個型別的「使用提示」（給 AI agent 的查詢注意事項） */
+    public static function skillNotes()
+    {
+        return [
+            '每一筆是一句發言（一段連續發言），`agg` 算出來的是「發言句數」，不是場次或質詢次數；要算場次用 `agg=姓名,會議代碼` 再自己數，bucket 數會相乘，先縮小範圍',
+            '依姓名統計請用 `agg=議會代碼,姓名`，避免不同議會的同名者混在一起',
+            '讀一場會議：`/meet_transcripts?會議代碼=…&sort=順序<&limit=30&output_fields=姓名&output_fields=職稱&output_fields=發言內容`，用 `page=` 往下讀',
+        ];
+    }
+
     public static function defaultLimit()
     {
         return 20;

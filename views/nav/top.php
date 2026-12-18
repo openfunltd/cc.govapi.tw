@@ -1,5 +1,5 @@
 <?php
-// $active: 'home' | 'viewer' | 'swagger' | 'about'
+// $active: 'home' | 'viewer' | 'swagger' | 'about' | 'mcp'
 // $cc_code, $council_name: optionally passed by caller
 $_nav_active = $active ?? '';
 $_postfix = getenv('CCAPI_DOMAIN_POSTFIX') ?: '.cc.govapi.tw';
@@ -38,6 +38,11 @@ $_nav_path = preg_replace('#^/info/\d+(?=/|$)#', '/info/latest', $_nav_path);
       <li class="nav-item">
         <a class="nav-link <?= $_nav_active === 'about' ? 'active' : '' ?>" href="/about">
           📖 說明
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link <?= $_nav_active === 'mcp' ? 'active' : '' ?>" href="/about/mcp">
+          🤖 AI MCP
         </a>
       </li>
     </ul>

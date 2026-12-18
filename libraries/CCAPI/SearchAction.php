@@ -64,7 +64,14 @@ class CCAPI_SearchAction
             // 如果只解碼「先切再解」會因為原始片段裡看不到字面上的 : 而誤判成不支援的格式
             $decoded = urldecode($t);
             if (strpos($decoded, '=') !== false) {
-                return explode('=', $decoded, 2);
+                $kv = explode('=', $decoded, 2);
+                // 「日期:起,訖=」（值是空的）也當成範圍：MCP 等工具用 key/value 物件組網址時，
+                // 範圍條件只能寫成空值的參數，會多帶一個結尾的 =
+                if ($kv[1] === '' && strpos($kv[0], ':') !== false) {
+                    list($k, $range) = explode(':', $kv[0], 2);
+                    return [$k, explode(',', $range)];
+                }
+                return $kv;
             }
             if (strpos($decoded, ':') !== false) {
                 list($k, $range) = explode(':', $decoded, 2);
@@ -207,18 +214,20 @@ class CCAPI_SearchAction
                     'fields' => $query_fields,
                 ],
             ];
-            $cmd->highlight = (object)[
-                'fields' => (object)[
-                    '*' => (object)[
-                        'pre_tags' => ['<em>'],
-                        'post_tags' => ['</em>'],
-                        // 有些欄位內容超過 ES highlight 預設的 1,000,000 字分析上限
-                        // （例如逐字稿全文），不設這個就會整個查詢直接 500，
-                        // 而不是只是那超過上限的部分不 highlight
-                        'max_analyzed_offset' => 999999,
-                    ],
-                ],
-            ];
+            // 只對 q 搜尋的欄位做 highlight：用 * 的話篩選條件（身分類別、子網域自動加的議會代碼…）
+            // 也會被標出來，每筆多出一段沒用的片段
+            $highlight_fields = new StdClass;
+            foreach ($query_fields as $hf) {
+                $highlight_fields->{$hf} = (object)[
+                    'pre_tags' => ['<em>'],
+                    'post_tags' => ['</em>'],
+                    // 有些欄位內容超過 ES highlight 預設的 1,000,000 字分析上限
+                    // （例如逐字稿全文），不設這個就會整個查詢直接 500，
+                    // 而不是只是那超過上限的部分不 highlight
+                    'max_analyzed_offset' => 999999,
+                ];
+            }
+            $cmd->highlight = (object)['fields' => $highlight_fields];
         }
 
         if (self::getParams('agg')) {

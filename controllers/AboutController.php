@@ -8,6 +8,13 @@ class AboutController extends MiniEngine_Controller
         $this->view->council_name = CouncilHelper::getName($this->view->cc_code);
     }
 
+    /** /about/mcp：說明怎麼把歐噴資料庫 MCP 接進 AI 工具，用問的查地方議會 */
+    public function mcpAction()
+    {
+        $this->view->cc_code = $_SERVER['CCAPI_COUNCIL_CODE'] ?? 'all';
+        $this->view->council_name = CouncilHelper::getName($this->view->cc_code);
+    }
+
     public function knowledgeAction()
     {
         header('Content-Type: text/markdown; charset=utf-8');

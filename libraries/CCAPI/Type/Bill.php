@@ -94,6 +94,16 @@ class CCAPI_Type_Bill extends CCAPI_Type
         return [];
     }
 
+    /** skill.md 這個型別的「使用提示」（給 AI agent 的查詢注意事項） */
+    public static function skillNotes()
+    {
+        return [
+            '單筆議案另有 `提案人`、`連署人`、`處理進度`、`機關回覆`、`來源網址` 等欄位；列表先取 `代碼`、`案由`，要細節再查單筆',
+            '`類別`、`提案單位` 的用詞各議會不同（民政／民政類／社政…），跨議會分群統計意義不大；`提案人` 原文可能帶「議員」後綴，篩選用姓名就比對得到',
+            '同一案可能出現在多個來源檔（代碼不同、案由相同），算件數時依案由去重；`q=` 會搜案由、說明、辦法、審查意見、議決，件數會包含只在說明裡順帶提到的，只看案由用 `query_fields=案由`',
+        ];
+    }
+
     public static function defaultLimit()
     {
         return 100;

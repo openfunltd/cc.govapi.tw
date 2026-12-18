@@ -348,7 +348,11 @@ class SwaggerController extends MiniEngine_Controller
         $md .= "**回應格式**：一律 `application/json`，CORS 完全開放（前端可直接呼叫）。\n\n";
         $md .= "最簡查詢範例：\n";
         $md .= "```bash\ncurl -H \"Authorization: Bearer YOUR_TOKEN\" \\\n  \"{$scheme}://{$host}/api/councilors?limit=5\"\n```\n\n";
-        $md .= "**透過歐噴 MCP 連線的 agent**：直接用 `openfun_api_call` 工具（slug `{$slug}`、path 為相對於 Base URL 的路徑）呼叫本 API，不需要自己取得 Token，以下可跳過。\n\n";
+        $md .= "**透過歐噴 MCP 連線的 agent**：直接用 `openfun_api_call` 工具（slug `{$slug}`）呼叫本 API，不需要自己取得 Token，下面取得 Token 的步驟可跳過。"
+             . "`path` 填相對於 Base URL 的路徑（例 `/councilors`，查全國）；要只查單一議會，`path` 填完整網址（例 `https://tpe{$postfix}/api/councilors`）。"
+             . "查詢參數放在 `query` 物件，同一個參數要帶多次（`output_fields`、`agg`、OR 篩選）時值用陣列。"
+             . "**MCP 回應有大小上限（常見是單次 50KB），請先讀下方「控制回應大小」一節**。"
+             . "下方「語意搜尋」的主機不在 MCP 允許範圍內，透過 MCP 時請改用 `q=` 關鍵字搜尋（多用幾個同義詞分次查）。\n\n";
         $md .= "**取得 Token 方式（Device Authorization Grant）：**\n";
         $md .= "```bash\n# 步驟一：取得驗證連結\ncurl -s -X POST https://data.openfun.tw/api/v1/auth/device\n\n"
              . "# 步驟二：在瀏覽器開啟回應中的 verification_uri_complete，用 Google 帳號登入授權\n\n"
@@ -364,6 +368,20 @@ class SwaggerController extends MiniEngine_Controller
         $md .= "禁止用 WebFetch 抓 HTML 頁面，請直接呼叫 API。\n\n";
         $md .= "呼叫前建議先讀 `{$scheme}://{$host}/knowledge.md`——裡面說明「議會」「議員」等詞在這個 API 裡的精確定義，"
              . "避免用一般政治制度的既有知識（例如跟國會、其他國家的地方議會搞混）誤判資料意義。\n\n";
+
+        $md .= "## ⚠️ 控制回應大小（每次呼叫都要注意）\n\n";
+        $md .= "列表 API 預設一頁 100 筆、回傳全部欄位，很多型別一筆就有 1～3KB（議員的簡歷、議案的說明、逐字稿的發言內容、候選人的政見），"
+             . "不加限制的查詢常常是 100～300KB，會超過 MCP 等工具的單次回應上限（常見是 50KB）而被截斷或失敗。每次查詢都照下面做：\n\n";
+        $md .= "1. **一定要帶 `limit=`**：瀏覽、找資料先用 `limit=10`～`20`，確認方向後再用 `page=` 往下翻；`total` 會告訴你總共幾筆\n";
+        $md .= "2. **一定要帶 `output_fields=`**：只取回答需要的欄位（可重複帶，例 `output_fields=姓名&output_fields=黨籍`）。"
+             . "長文字欄位（`簡歷`、`學歷`、`照片來源網址`、`發言內容`、`摘要內容`、`政見`、`經歷`、`首長紀錄`、`列席名單`、`說明`、`辦法`、`審查意見`）"
+             . "只在真的要讀內容時才取，而且搭配小的 `limit`\n";
+        $md .= "3. **只要統計數字時用 `limit=0`**：`limit=0&agg=欄位` 只回分群結果，不回資料列\n";
+        $md .= "4. **多層 `agg` 先篩選再分群**：`agg=A,B,C` 的 bucket 數是各層相乘，`agg_size` 不要開到幾百；先用篩選條件（屆、議會、日期範圍）縮小範圍，或先做單層分群再針對感興趣的值細查\n";
+        $md .= "5. **全文搜尋 `q=` 會多回 `{欄位}:highlight` 片段**：每筆會多幾百字，`limit` 要更小（10 左右），用 `output_fields` 去掉不需要的本文欄位，靠 highlight 判斷相關性\n";
+        $md .= "6. **要讀完整內容時先列表、再查單筆**：先用列表找出代碼（只取 `代碼` 和幾個摘要欄位），再用單筆 API（例 `/meet/{代碼}`、`/bill/{代碼}`）逐筆讀；"
+             . "一場會議的逐字稿動輒上百句，用 `/meet_transcripts?會議代碼=…&limit=30&output_fields=姓名&output_fields=發言內容&sort=順序<` 分頁讀（有些議會一則發言就上千字，回應太大就把 `limit` 再調小）\n";
+        $md .= "7. 回應被截斷或失敗時，**縮小 `limit`、減少欄位後重查**，或用 `page=` 分批補拿，不要原樣重試\n\n";
 
         $md .= "## ⚠️ 地方議會與立法院\n\n";
         $md .= "這是台灣「地方制度法」規範的地方議會（直轄市議會、縣（市）議會）開放資料，另外也收錄**立法院**（`議會代碼` 是 `ly`，`ly{$postfix}`）的"
@@ -394,18 +412,23 @@ class SwaggerController extends MiniEngine_Controller
         $md .= "- `q={關鍵字}`：全文搜尋，可搜尋欄位見各型別「查詢欄位」。中文查詢會自動依空白斷詞，"
              . "每個詞各自做片語比對後以 AND 串接——例如 `q=黃國昌 土地` 等同「內容同時包含『黃國昌』與『土地』」，"
              . "不會被拆成單字各自比對。搜尋命中時，回傳資料會多一個 `{欄位}:highlight` 欄位（陣列），"
-             . "內容是命中前後文片段，比對到的詞會用 `<em>` 包起來。\n";
+             . "內容是命中前後文片段，比對到的詞會用 `<em>` 包起來。"
+             . "不支援 OR：同義詞（例 社會住宅／社宅）要分次查，合併時依 `代碼` 去重；片語比對可能跨詞命中（例「失智」會對到「防走失智慧手環」）。\n";
+        $md .= "- `query_fields={欄位}`：限制 `q=` 只搜哪些欄位（可重複帶，必須是該型別「查詢欄位」裡的欄位），例 `/bills?q=長照&query_fields=案由` 只搜案由\n";
         $md .= "- `{filter欄位}={值}`：依欄位篩選，同一欄位出現多次視為 OR（例：`黨籍=中國國民黨&黨籍=民主進步黨`）\n";
         $md .= "- `{filter欄位}:{起},{訖}`：範圍篩選，用冒號＋逗號（不是 `=`），起訖任一端可留空表示不限"
              . "（例：`日期:2024-01-01,2024-12-31`、`日期:2024-01-01,` 代表 2024-01-01 以後）。"
              . "冒號跟逗號要不要 percent-encode 都可以（`:` 也可以寫成 `%3A`、`,` 也可以寫成 `%2C`），"
-             . "伺服器端會先解碼整個參數再判斷語法\n";
+             . "伺服器端會先解碼整個參數再判斷語法。透過 MCP 的 `query` 物件時，把整段寫成 key、值留空（`{\"日期:2025-12-01,2026-12-31\": \"\"}`），"
+             . "或直接寫進 `path`（`/meet_transcripts?日期:2025-12-01,`）都可以；有套用時回應會有 `range` 欄位\n";
         $md .= "- `agg={filter欄位}`：依欄位分群統計筆數；可重複帶多個 `agg=`；同一個 `agg=` 裡用逗號可做多層分群"
              . "（例：`agg=議會代碼,黨籍`）。回傳結果在 `aggs` 陣列裡，每個 bucket 有該欄位值與 `count`。"
              . "最外層預設最多 100 個 bucket，可用 `agg_size=`（上限 1000）調大，例如一個議會監督的機關超過 100 個時\n";
         $md .= "- `sort={filter欄位}<` 或 `>`：排序，`<` 升冪、`>` 降冪，可重複帶多個欄位\n";
-        $md .= "- `output_fields={欄位}`：限制回傳欄位，可重複帶；不帶則回傳全部欄位\n";
-        $md .= "- `page=`、`limit=`：分頁（`limit=0` 只回傳統計/aggs，不回傳實際資料列，適合只要 `agg=` 結果時用）\n\n";
+        $md .= "- `output_fields={欄位}`：限制回傳欄位，可重複帶，可以用點號取巢狀欄位（例 `其他欄位.推薦之政黨`）；"
+             . "不認得的欄位會被略過、不報錯。可放的欄位不限篩選欄位，不確定有哪些欄位時先用 `limit=1` 不帶 `output_fields` 看一筆。"
+             . "不帶則回傳全部欄位（容易超過工具的回應上限，見「控制回應大小」）\n";
+        $md .= "- `page=`、`limit=`：分頁，預設 `limit=100`（`limit=0` 只回傳統計/aggs，不回傳實際資料列，適合只要 `agg=` 結果時用）\n\n";
 
         $md .= "## 列表 API 回應格式\n\n";
         $md .= "```\n{\n"
@@ -421,16 +444,22 @@ class SwaggerController extends MiniEngine_Controller
         $md .= "找到：`{\"error\": false, \"data\": {...}}`；找不到：`{\"error\": true, \"message\": \"找不到資料\"}`（HTTP 200，用 `error` 欄位判斷，不是用 HTTP status）\n\n";
 
         $md .= "## 範例查詢\n\n";
-        $md .= "```bash\n# 台北市議會第14屆議員名單\ncurl -H \"Authorization: Bearer YOUR_TOKEN\" \\\n"
-             . "  \"https://tpe{$postfix}/api/councilors?屆次=14\"\n```\n\n";
-        $md .= "```bash\n# 全國民主進步黨議員，依議會分群統計\ncurl -H \"Authorization: Bearer YOUR_TOKEN\" \\\n"
-             . "  \"https://all{$postfix}/api/councilors?黨籍=民主進步黨&agg=議會代碼\"\n```\n\n";
-        $md .= "```bash\n# 全文搜尋議案案由，依類別分群統計\ncurl -H \"Authorization: Bearer YOUR_TOKEN\" \\\n"
-             . "  \"https://all{$postfix}/api/bills?q=公共托育&agg=類別\"\n```\n\n";
-        $md .= "```bash\n# 台北市議會監督的行政機關，依縣市政府網站上的順序\ncurl -H \"Authorization: Bearer YOUR_TOKEN\" \\\n"
-             . "  \"https://tpe{$postfix}/api/agencies?limit=200&sort=排序<\"\n```\n\n";
-        $md .= "```bash\n# 台北市議會第14屆，各機關官員在議會答詢的次數（逐字稿依對應代碼、姓名、職稱分群）\ncurl -H \"Authorization: Bearer YOUR_TOKEN\" \\\n"
-             . "  \"https://tpe{$postfix}/api/meet_transcripts?limit=0&屆=14&對應代碼類型=機關&agg=對應代碼,姓名,職稱&agg_size=500\"\n```\n\n";
+        $md .= "以下範例都有帶 `limit`／`output_fields`，回應在 10KB 上下；透過 MCP 時把網址拆成 `path` 與 `query`。\n\n";
+        $ex = function ($title, $url) {
+            return "```bash\n# {$title}\ncurl -H \"Authorization: Bearer YOUR_TOKEN\" \\\n  \"{$url}\"\n```\n\n";
+        };
+        $md .= $ex('台北市議會第14屆議員名單（姓名、黨籍、選區）',
+            "https://tpe{$postfix}/api/councilors?屆次=14&limit=100&output_fields=姓名&output_fields=黨籍&output_fields=選舉區號&output_fields=選區範圍&output_fields=人物代碼");
+        $md .= $ex('全國民主進步黨議員人數，依議會分群統計（只要統計，limit=0）',
+            "https://all{$postfix}/api/councilors?黨籍=民主進步黨&agg=議會代碼&limit=0");
+        $md .= $ex('全文搜尋議案，依類別分群統計，同時列出最相關的 10 筆案由',
+            "https://all{$postfix}/api/bills?q=公共托育&agg=類別&limit=10&output_fields=代碼&output_fields=議會代碼&output_fields=案由");
+        $md .= $ex('台北市議會監督的行政機關，依縣市政府網站上的順序',
+            "https://tpe{$postfix}/api/agencies?limit=200&sort=排序<&output_fields=代碼&output_fields=名稱&output_fields=分類");
+        $md .= $ex('台北市議會第14屆，各機關在議會被質詢、答詢的發言次數（只要統計）',
+            "https://tpe{$postfix}/api/meet_transcripts?limit=0&屆=14&對應代碼類型=機關&agg=對應代碼&agg_size=100");
+        $md .= $ex('某一場會議的逐字稿，依發言順序分頁讀（先從列表或 /meet/{代碼} 拿到會議代碼）',
+            "https://tpe{$postfix}/api/meet_transcripts?會議代碼={會議代碼}&sort=順序<&limit=30&output_fields=姓名&output_fields=職稱&output_fields=發言內容");
 
         $md .= "## 型別一覽\n\n";
 
@@ -448,6 +477,7 @@ class SwaggerController extends MiniEngine_Controller
         $md .= "逐字稿、會議紀錄摘要、議案另外切成段落、用 `bge-m3` 算成 1024 維向量（cosine），放在歐噴的 Elasticsearch 唯讀代理 "
              . "`https://elastic-ccvec.api.openfun.app`。適合「找跟某個問題意思相近的質詢／議案」這種關鍵字比對不到的查詢；"
              . "要精確篩選、統計還是用上面的 API。\n\n";
+        $md .= "- **透過歐噴 MCP 的 `openfun_api_call` 不能呼叫這個主機**（不在資料集允許的網址範圍），MCP 使用者請改用列表 API 的 `q=` 關鍵字搜尋，多用幾個同義詞分次查\n";
         $md .= "- **一定要帶 data.openfun.tw 的 Token**（`Authorization: Bearer {token}`），不接受匿名查詢，未帶回 401。取得方式同上方「開始之前」\n";
         $md .= "- 查詢語法就是 Elasticsearch 原生 `_search`；kNN 子句寫 `query_text`，代理會用 `bge-m3` 轉成向量，**不用也不要自己算向量**\n";
         $md .= "- 只能讀，不支援寫入\n\n";
@@ -467,7 +497,7 @@ class SwaggerController extends MiniEngine_Controller
         $md .= "- `議員代碼`、`人物代碼`：這段裡發言的議員（逐字稿）或提案、連署的議員（議案）。`人物代碼` 跨屆、跨議會不變，"
              . "可以用來篩選某位議員、或依人分組，再用 `/api/councilors?人物代碼=…` 查議員資料\n\n";
         $md .= "**問「哪些議員談過某議題、立場是什麼」的建議做法**：kNN 只回最相近的前 k 段，大議題不會列完整。"
-             . "要完整名單時，先用上面的列表 API 做關鍵字搜尋（例 `/api/meet_transcripts?q=社會住宅&身分類別=議員&agg=姓名`），"
+             . "要完整名單時，先用上面的列表 API 做關鍵字搜尋（例 `/api/meet_transcripts?q=社會住宅&身分類別=議員&agg=姓名&limit=0`），"
              . "再用語意搜尋補沒提到關鍵字的段落；可以在 kNN 的 `filter` 加 `{\"exists\": {\"field\": \"發言議員\"}}` 只找有議員發言的段落，"
              . "結果依 `人物代碼` 分組後，讀各段 `內容`（每句前面有發言人標記）歸納各議員的立場。\n\n";
         $md .= "```bash\n# 跟「國小學生書包太重」意思相近的台北市議會質詢，同一場會議只取最相近的一段\n"
@@ -486,6 +516,8 @@ class SwaggerController extends MiniEngine_Controller
         $md .= "| 子網域 | `{議會代碼}{$postfix}` 只查該議會；`all{$postfix}` 跨議會查詢，未知議會代碼回傳 404 |\n";
         $md .= "| 背景知識 | `{$scheme}://{$host}/knowledge.md`（議會/議員等詞的精確定義，避免跟國會搞混） |\n";
         $md .= "| 全文搜尋 | `q=` 參數，中文自動片語比對；命中時多回傳 `{欄位}:highlight` |\n";
+        $md .= "| 回應大小 | 預設一頁 100 筆、全部欄位，常超過 50KB；一定要帶 `limit`、`output_fields`，只要統計用 `limit=0` |\n";
+        $md .= "| MCP | `openfun_api_call`（slug `{$slug}`），單一議會用完整網址 `https://{議會代碼}{$postfix}/api/...`；語意搜尋不能透過 MCP |\n";
         $md .= "| 語意搜尋 | `https://elastic-ccvec.api.openfun.app/cc-vec_{meet_transcript,meet_note,bill,all}/_search`，kNN 寫 `query_text`，**必須帶 Token** |\n";
 
         return $md;
@@ -523,6 +555,12 @@ class SwaggerController extends MiniEngine_Controller
         $sort_fields = $class_name::sortFields();
         if ($sort_fields) {
             $md .= "- 預設排序：" . implode('、', $sort_fields) . "\n";
+        }
+        if (method_exists($class_name, 'skillNotes') && $notes = $class_name::skillNotes()) {
+            $md .= "- 使用提示：\n";
+            foreach ($notes as $note) {
+                $md .= "  - {$note}\n";
+            }
         }
         $md .= "- 預設每頁筆數：{$class_name::defaultLimit()}\n";
         $md .= "- 列表資料放在回應的 `{$resource_list}` 欄位\n\n";

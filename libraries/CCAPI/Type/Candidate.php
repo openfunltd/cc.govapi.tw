@@ -153,6 +153,17 @@ class CCAPI_Type_Candidate extends CCAPI_Type
         return ['年份>'];
     }
 
+    /** skill.md 這個型別的「使用提示」（給 AI agent 的查詢注意事項） */
+    public static function skillNotes()
+    {
+        return [
+            '`選舉代碼` 格式是 `ELC-{種類}-{年}`：C1 直轄市長、C2 縣市長、T1 直轄市議員、T2 縣市議員、D1 直轄市山地原住民區長、D2 鄉鎮市長、R1 直轄市山地原住民區民代表、R2 鄉鎮市民代表、V0 村里長、L0 立法委員、P0 總統副總統、P9 省長、T9 省議員、N0 國大代表。年是民國年，但 L0、P0 是屆次（例 `ELC-L0-11` 是 113 年立委選舉）；`BEL-` 開頭是補選。也可以取 `選舉名稱` 欄位看中文名稱',
+            '查某選區開票結果：用議會子網域加 `選舉代碼＋選區別`，例 `https://tnn.cc.govapi.tw/api/candidates?選舉代碼=ELC-T1-115&選區別=第01選舉區&sort=得票排名<&limit=20&output_fields=姓名&output_fields=得票數&output_fields=得票率&output_fields=當選&output_fields=其他欄位.推薦之政黨`',
+            '常用回傳欄位（不能篩選，但可以放進 `output_fields`）：`選舉名稱`、`號次`、`得票數`、`得票率`、`學歷`、`經歷`、`政見`；政黨在 `其他欄位.推薦之政黨`，性別、出生年月日也在 `其他欄位` 底下（`output_fields` 可以用點號取巢狀欄位）',
+            '議員、立委、國大代表、省議員候選人沒有 `參選職位`；多層 `agg` 某一層缺值的文件不會出現在結果裡，所以 `agg=選舉代碼,參選職位` 會漏掉議員選舉，請先單層分群',
+        ];
+    }
+
     public static function defaultLimit()
     {
         return 100;

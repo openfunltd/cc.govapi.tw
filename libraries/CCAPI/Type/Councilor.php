@@ -124,7 +124,7 @@ class CCAPI_Type_Councilor extends CCAPI_Type
             ],
             '現況' => [
                 'es_field' => '現況',
-                'description' => '任職現況，查無異動記錄的人預設為在任（較舊的資料可能沒有這個欄位）',
+                'description' => '這一屆任期內的任職狀況，查無異動記錄的人預設為在任（過去屆次也是，不代表現在還在任；較舊的資料可能沒有這個欄位）',
                 'type' => 'string',
                 'enum' => ['在任', '已卸任', '狀態不明'],
             ],
@@ -179,6 +179,17 @@ class CCAPI_Type_Councilor extends CCAPI_Type
     public static function sortFields()
     {
         return ['屆次>', '姓名<'];
+    }
+
+    /** skill.md 這個型別的「使用提示」（給 AI agent 的查詢注意事項） */
+    public static function skillNotes()
+    {
+        return [
+            '某一屆的列表包含這一屆中途卸任的人（轉任、辭職、解職、死亡），也包含遞補的人；問「現在有哪些議員」「各黨幾席」時加 `現況=在任`，或用 `agg=現況` 區分',
+            '`現況` 是「這一屆任期內有沒有中途卸任」，過去屆次沒有異動的人也是「在任」，不代表現在還在任；要知道目前在任與否，先用 `/terms?現任=true` 找出現任屆次再篩選',
+            '`黨籍` 沒有政黨的寫法不統一（「無」「無黨籍」），統計時要合併',
+            '`人物代碼` 跨屆、跨議會、跨中央地方都相同，`all` 查詢 `/councilors?人物代碼=…` 會一併找到立法院的紀錄；再用 `/candidates?人物代碼=…` 查歷次參選（含落選）',
+        ];
     }
 
     public static function defaultLimit()
