@@ -14,6 +14,86 @@ class SwaggerController extends MiniEngine_Controller
         //
     }
 
+    /**
+     * skill.md 拆成主檔＋主題子文件 skill-{topic}.md（主檔只放共用規則與索引，避免超過 MCP 單次 50KB）。
+     * types 空陣列＝語意搜尋那份。子文件最多 6 份。
+     */
+    const SKILL_DOCS = [
+        'councilors' => [
+            'title' => '議員、候選人與財產申報',
+            'types' => ['Councilor', 'Term', 'Candidate', 'Declaration'],
+            'question' => '某議員是誰、哪一屆、現況、參選與得票、政見、財產申報',
+            'examples' => [
+                ['台北市議會第14屆議員名單（姓名、黨籍、選區、現況）', 'https://tpe{postfix}/api/councilors?屆次=14&limit=100&output_fields=姓名&output_fields=黨籍&output_fields=選舉區號&output_fields=現況&output_fields=人物代碼'],
+                ['某人歷次參選紀錄（人物代碼從 councilors 取得）', 'https://all{postfix}/api/candidates?人物代碼={人物代碼}&limit=20&output_fields=年份&output_fields=選舉名稱&output_fields=選區別&output_fields=得票數&output_fields=當選'],
+            ],
+        ],
+        'meetings' => [
+            'title' => '會期、場次與會議',
+            'types' => ['Session', 'Sitting', 'Meet', 'MeetNote', 'MeetTranscript', 'MeetVideo'],
+            'question' => '某場會議講了什麼、誰發言、官員答詢次數、會議影片',
+            'examples' => [
+                ['台北市議會第14屆，各機關在議會被質詢、答詢的發言句數（只要統計；機關代碼對到名稱見 skill-bills.md 的行政機關）', 'https://tpe{postfix}/api/meet_transcripts?limit=0&屆=14&對應代碼類型=機關&agg=對應代碼&agg_size=500'],
+                ['某一場會議的逐字稿，依發言順序分頁讀', 'https://tpe{postfix}/api/meet_transcripts?會議代碼={會議代碼}&sort=順序<&limit=30&output_fields=姓名&output_fields=職稱&output_fields=發言內容'],
+            ],
+        ],
+        'bills' => [
+            'title' => '議案、委員會與行政機關',
+            'types' => ['Bill', 'Committee', 'Agency'],
+            'question' => '議員提案、議決結果、委員會職掌、縣市政府機關與首長',
+            'examples' => [
+                ['全文搜尋議案，依類別分群統計，同時列出最相關的 10 筆案由', 'https://all{postfix}/api/bills?q=公共托育&agg=類別&limit=10&output_fields=代碼&output_fields=議會代碼&output_fields=案由'],
+                ['台北市議會監督的行政機關，依縣市政府網站上的順序', 'https://tpe{postfix}/api/agencies?limit=200&sort=排序<&output_fields=代碼&output_fields=名稱&output_fields=分類&output_fields=機關代碼'],
+            ],
+        ],
+        'councils' => [
+            'title' => '議會、現況與資料完整度',
+            'types' => ['Council', 'Overview', 'Completeness'],
+            'question' => '有哪些議會（含已廢除）、各議會目前屆期與議長、各議會收錄了哪些資料',
+            'examples' => [
+                ['已改制、廢除的議會代碼', 'https://all{postfix}/api/councils?現存=false&output_fields=代碼&output_fields=議會名稱&limit=50'],
+            ],
+        ],
+        'vector' => [
+            'title' => '語意搜尋（向量索引）',
+            'types' => [],
+            'question' => '找意思相近、關鍵字比對不到的質詢／議案（不能透過 MCP）',
+        ],
+    ];
+
+    const SKILL_TYPE_SUMMARY = [
+        'Councilor' => '各屆議員（含立法委員）名單、黨籍、選區、現況',
+        'Term' => '各議會的屆期與任期',
+        'Candidate' => '各種選舉的候選人、得票、當選、學經歷與政見',
+        'Declaration' => '公職人員財產申報',
+        'Session' => '會期（定期會、臨時會）',
+        'Sitting' => '場次（某天上午／下午的大會或審查會）',
+        'Meet' => '一場會議與它有哪些內容（速記、逐字稿、錄影）',
+        'MeetNote' => '會議紀錄摘要',
+        'MeetTranscript' => '逐句發言逐字稿',
+        'MeetVideo' => '會議錄影',
+        'Bill' => '議案：案由、提案人、議決、處理進度',
+        'Committee' => '委員會與職掌',
+        'Agency' => '議會監督的行政機關與首長',
+        'Council' => '議會基本資料（含已廢除）',
+        'Overview' => '各議會現況快照（屆期、議長、人數、最近會期）',
+        'Completeness' => '各議會各類資料的收錄完整度',
+    ];
+
+    public function skillDocAction($topic = '')
+    {
+        $md = $this->generateSkillDocMd((string) $topic);
+        if (is_null($md)) {
+            header('HTTP/1.1 404 Not Found');
+            header('Content-Type: text/plain; charset=utf-8');
+            echo "找不到子文件 skill-{$topic}.md\n";
+            return $this->noview();
+        }
+        header('Content-Type: text/markdown; charset=utf-8');
+        echo $md;
+        return $this->noview();
+    }
+
     public function skillAction()
     {
         header('Content-Type: text/markdown; charset=utf-8');
@@ -352,7 +432,7 @@ class SwaggerController extends MiniEngine_Controller
              . "`path` 填相對於 Base URL 的路徑（例 `/councilors`，查全國）；要只查單一議會，`path` 填完整網址（例 `https://tpe{$postfix}/api/councilors`）。"
              . "查詢參數放在 `query` 物件，同一個參數要帶多次（`output_fields`、`agg`、OR 篩選）時值用陣列。"
              . "**MCP 回應有大小上限（常見是單次 50KB），請先讀下方「控制回應大小」一節**。"
-             . "下方「語意搜尋」的主機不在 MCP 允許範圍內，透過 MCP 時請改用 `q=` 關鍵字搜尋（多用幾個同義詞分次查）。\n\n";
+             . "語意搜尋（`skill-vector.md`）的主機不在 MCP 允許範圍內，透過 MCP 時請改用 `q=` 關鍵字搜尋（多用幾個同義詞分次查）。\n\n";
         $md .= "**取得 Token 方式（Device Authorization Grant）：**\n";
         $md .= "```bash\n# 步驟一：取得驗證連結\ncurl -s -X POST https://data.openfun.tw/api/v1/auth/device\n\n"
              . "# 步驟二：在瀏覽器開啟回應中的 verification_uri_complete，用 Google 帳號登入授權\n\n"
@@ -463,24 +543,49 @@ class SwaggerController extends MiniEngine_Controller
         $md .= $ex('某一場會議的逐字稿，依發言順序分頁讀（先從列表或 /meet/{代碼} 拿到會議代碼）',
             "https://tpe{$postfix}/api/meet_transcripts?會議代碼={會議代碼}&sort=順序<&limit=30&output_fields=姓名&output_fields=職稱&output_fields=發言內容");
 
-        $md .= "## 型別一覽\n\n";
-
-        $auto_gen_files = MINI_ENGINE_ROOT . '/libraries/CCAPI/Type/*.php';
-        foreach (glob($auto_gen_files) as $f) {
-            $entity = basename($f, '.php');
-            $class_name = $this->getClassNameByEntity($entity);
-            if (!class_exists($class_name)) {
-                include_once $f;
-            }
-            $md .= $this->generateSkillSection($entity, $class_name);
+        $md .= "## 型別一覽與子文件\n\n";
+        $md .= "每種型別的篩選欄位、使用提示、範例在子文件裡；透過歐噴 MCP 的 agent 用 `openfun_skill` 帶 `doc: \"skill-xxx.md\"` 讀，"
+             . "程式直接 GET `{$scheme}://{$host}/skill-xxx.md`。**查某個主題前先讀對應的子文件**，欄位名稱不要用猜的。\n\n";
+        $md .= "| 子文件 | 型別 | 什麼問題讀這份 |\n|---|---|---|\n";
+        foreach (self::SKILL_DOCS as $topic => $doc) {
+            $subjects = array_map(fn($e) => $e === '' ? '語意搜尋' : $this->getClassNameByEntity($e)::getTypeSubject(), $doc['types'] ?: ['']);
+            $md .= "| [`skill-{$topic}.md`](skill-{$topic}.md) | " . implode('、', $subjects) . " | {$doc['question']} |\n";
         }
+        $md .= "\n| 型別 | 列表端點 | 一句話 | 子文件 |\n|---|---|---|---|\n";
+        foreach (self::SKILL_DOCS as $topic => $doc) {
+            foreach ($doc['types'] as $entity) {
+                $class_name = $this->getClassNameByEntity($entity);
+                $md .= "| {$class_name::getTypeSubject()}（{$entity}） | `GET /api/{$class_name::getReturnKey()}` | "
+                     . self::SKILL_TYPE_SUMMARY[$entity] . " | `skill-{$topic}.md` |\n";
+            }
+        }
+        $md .= "\n跨型別串接靠三組代碼：`人物代碼`（同一人跨屆、跨議會、跨中央地方，議員／候選人／財產申報共用）、"
+             . "`機關代碼`（行政機關，等於逐字稿 `對應代碼類型=機關` 的 `對應代碼`）、`會議代碼`（會議與其摘要、逐字稿、錄影）。\n\n";
 
+        $md .= "## 快速參考\n\n";
+        $md .= "| 項目 | 說明 |\n|------|------|\n";
+        $md .= "| Base URL | `{$scheme}://{$host}/api` |\n";
+        $md .= "| 認證 | `Authorization: Bearer {token}` 可解除流量限制（不帶也能呼叫） |\n";
+        $md .= "| 取得 Token | https://data.openfun.tw/user |\n";
+        $md .= "| 子網域 | `{議會代碼}{$postfix}` 只查該議會；`all{$postfix}` 跨議會查詢，未知議會代碼回傳 404 |\n";
+        $md .= "| 背景知識 | `{$scheme}://{$host}/knowledge.md`（議會/議員等詞的精確定義，避免跟國會搞混） |\n";
+        $md .= "| 全文搜尋 | `q=` 參數，中文自動片語比對；命中時多回傳 `{欄位}:highlight` |\n";
+        $md .= "| 回應大小 | 預設一頁 100 筆、全部欄位，常超過 50KB；一定要帶 `limit`、`output_fields`，只要統計用 `limit=0` |\n";
+        $md .= "| MCP | `openfun_api_call`（slug `{$slug}`），單一議會用完整網址 `https://{議會代碼}{$postfix}/api/...`；語意搜尋不能透過 MCP |\n";
+        $md .= "| 語意搜尋 | 見 `skill-vector.md`（`https://elastic-ccvec.api.openfun.app`，必須帶 Token，不能透過 MCP） |\n";
+
+        return $md;
+    }
+
+    protected function generateVectorMd(string $postfix): string
+    {
+        $md = '';
         $md .= "## 語意搜尋（向量索引）\n\n";
         $md .= "逐字稿、會議紀錄摘要、議案另外切成段落、用 `bge-m3` 算成 1024 維向量（cosine），放在歐噴的 Elasticsearch 唯讀代理 "
              . "`https://elastic-ccvec.api.openfun.app`。適合「找跟某個問題意思相近的質詢／議案」這種關鍵字比對不到的查詢；"
              . "要精確篩選、統計還是用上面的 API。\n\n";
         $md .= "- **透過歐噴 MCP 的 `openfun_api_call` 不能呼叫這個主機**（不在資料集允許的網址範圍），MCP 使用者請改用列表 API 的 `q=` 關鍵字搜尋，多用幾個同義詞分次查\n";
-        $md .= "- **一定要帶 data.openfun.tw 的 Token**（`Authorization: Bearer {token}`），不接受匿名查詢，未帶回 401。取得方式同上方「開始之前」\n";
+        $md .= "- **一定要帶 data.openfun.tw 的 Token**（`Authorization: Bearer {token}`），不接受匿名查詢，未帶回 401。取得方式見主文件 `skill.md`「開始之前」\n";
         $md .= "- 查詢語法就是 Elasticsearch 原生 `_search`；kNN 子句寫 `query_text`，代理會用 `bge-m3` 轉成向量，**不用也不要自己算向量**\n";
         $md .= "- 只能讀，不支援寫入\n\n";
         $md .= "| Index（alias） | 內容 | 一段的來源單位 |\n|------|------|------|\n";
@@ -499,7 +604,7 @@ class SwaggerController extends MiniEngine_Controller
         $md .= "- `議員代碼`、`人物代碼`：這段裡發言的議員（逐字稿）或提案、連署的議員（議案）。`人物代碼` 跨屆、跨議會不變，"
              . "可以用來篩選某位議員、或依人分組，再用 `/api/councilors?人物代碼=…` 查議員資料\n\n";
         $md .= "**問「哪些議員談過某議題、立場是什麼」的建議做法**：kNN 只回最相近的前 k 段，大議題不會列完整。"
-             . "要完整名單時，先用上面的列表 API 做關鍵字搜尋（例 `/api/meet_transcripts?q=社會住宅&身分類別=議員&agg=姓名&limit=0`），"
+             . "要完整名單時，先用列表 API 做關鍵字搜尋（例 `/api/meet_transcripts?q=社會住宅&身分類別=議員&agg=姓名&limit=0`），"
              . "再用語意搜尋補沒提到關鍵字的段落；可以在 kNN 的 `filter` 加 `{\"exists\": {\"field\": \"發言議員\"}}` 只找有議員發言的段落，"
              . "結果依 `人物代碼` 分組後，讀各段 `內容`（每句前面有發言人標記）歸納各議員的立場。\n\n";
         $md .= "```bash\n# 跟「國小學生書包太重」意思相近的台北市議會質詢，同一場會議只取最相近的一段\n"
@@ -510,18 +615,40 @@ class SwaggerController extends MiniEngine_Controller
              . "               \"filter\": {\"term\": {\"議會代碼\": \"tpe\"}}},\n"
              . "       \"collapse\": {\"field\": \"來源代碼\"}}'\n```\n\n";
 
-        $md .= "## 快速參考\n\n";
-        $md .= "| 項目 | 說明 |\n|------|------|\n";
-        $md .= "| Base URL | `{$scheme}://{$host}/api` |\n";
-        $md .= "| 認證 | `Authorization: Bearer {token}` 可解除流量限制（不帶也能呼叫） |\n";
-        $md .= "| 取得 Token | https://data.openfun.tw/user |\n";
-        $md .= "| 子網域 | `{議會代碼}{$postfix}` 只查該議會；`all{$postfix}` 跨議會查詢，未知議會代碼回傳 404 |\n";
-        $md .= "| 背景知識 | `{$scheme}://{$host}/knowledge.md`（議會/議員等詞的精確定義，避免跟國會搞混） |\n";
-        $md .= "| 全文搜尋 | `q=` 參數，中文自動片語比對；命中時多回傳 `{欄位}:highlight` |\n";
-        $md .= "| 回應大小 | 預設一頁 100 筆、全部欄位，常超過 50KB；一定要帶 `limit`、`output_fields`，只要統計用 `limit=0` |\n";
-        $md .= "| MCP | `openfun_api_call`（slug `{$slug}`），單一議會用完整網址 `https://{議會代碼}{$postfix}/api/...`；語意搜尋不能透過 MCP |\n";
-        $md .= "| 語意搜尋 | `https://elastic-ccvec.api.openfun.app/cc-vec_{meet_transcript,meet_note,bill,all}/_search`，kNN 寫 `query_text`，**必須帶 Token** |\n";
+        return $md;
+    }
 
+    /** 主題子文件：skill-{topic}.md */
+    protected function generateSkillDocMd(string $topic): ?string
+    {
+        $doc = self::SKILL_DOCS[$topic] ?? null;
+        if (!$doc) {
+            return null;
+        }
+        $host = $_SERVER['HTTP_HOST'] ?? 'all.cc.govapi.tw';
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $postfix = getenv('CCAPI_DOMAIN_POSTFIX') ?: '.cc.govapi.tw';
+        $slug = 'tw.openfun~api~tw.ccapi';
+
+        $md = "# {$doc['title']}（CCAPI 子文件）— {$slug}\n\n";
+        $md .= "Base URL `{$scheme}://all{$postfix}/api`；`https://{議會代碼}{$postfix}/api/...` 只查該議會，`all` 跨議會查詢。"
+             . "認證、共用查詢參數（`q`、篩選、範圍、`agg`、`output_fields`、`limit`）、回應格式、控制回應大小見主文件 [`skill.md`](skill.md)；"
+             . "透過歐噴 MCP 的 agent 用 `openfun_skill` 不帶 `doc` 讀主文件，用 `openfun_api_call`（slug `{$slug}`）呼叫 API。"
+             . "其他子文件見主文件「型別一覽與子文件」。\n\n";
+        if (!$doc['types']) {
+            return $md . $this->generateVectorMd($postfix);
+        }
+        if ($doc['examples'] ?? null) {
+            $md .= "## 範例查詢\n\n";
+            foreach ($doc['examples'] as [$title, $url]) {
+                $url = str_replace('{postfix}', $postfix, $url);
+                $md .= "```bash\n# {$title}\ncurl -H \"Authorization: Bearer YOUR_TOKEN\" \\\n  \"{$url}\"\n```\n\n";
+            }
+        }
+        $md .= "## 型別\n\n";
+        foreach ($doc['types'] as $entity) {
+            $md .= $this->generateSkillSection($entity, $this->getClassNameByEntity($entity));
+        }
         return $md;
     }
 

@@ -48,6 +48,11 @@ MiniEngine::dispatch(function($uri) {
         return ['swagger', 'skill'];
     }
 
+    // 主題子文件：/skill-councilors.md 等（見 SwaggerController::SKILL_DOCS）
+    if (preg_match('#^/skill-([a-z0-9-]+)\.md$#', $uri, $m)) {
+        return ['swagger', 'skillDoc', [$m[1]]];
+    }
+
     if ($uri === '/knowledge.md') {
         return ['about', 'knowledge'];
     }

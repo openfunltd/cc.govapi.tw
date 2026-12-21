@@ -116,6 +116,7 @@ class CCAPI_Type_MeetTranscript extends CCAPI_Type
             '依姓名統計請用 `agg=議會代碼,姓名`，避免不同議會的同名者混在一起',
             '讀一場會議：`/meet_transcripts?會議代碼=…&sort=順序<&limit=30&output_fields=姓名&output_fields=職稱&output_fields=發言內容`，用 `page=` 往下讀',
             '同義詞分次查再相加時，同一句同時命中兩個詞會被算兩次，句數只是近似值',
+            '`對應代碼類型=議員` 時 `對應代碼` 對到議員的 `代碼`（議員欄位見 `skill-councilors.md`）；`對應代碼類型=機關` 時對到行政機關的 `機關代碼`（見 `skill-bills.md`）',
         ];
     }
 
