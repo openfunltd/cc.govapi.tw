@@ -46,7 +46,9 @@ class SittingContext
         }
         $terms = array_values(array_filter(self::$terms[$council] ?? [],
             fn($t) => $t['就職日'] && $t['就職日'] <= $date && (!$t['任期屆滿日'] || $date <= $t['任期屆滿日'])));
-        if (count($terms) === 1) {
+        // 早期屆次常只有就職日、沒有任期屆滿日，會跟現任屆同時符合，取就職日最新的那一屆
+        if ($terms) {
+            usort($terms, fn($a, $b) => strcmp($b['就職日'], $a['就職日']));
             return ['屆' => $terms[0]['屆次'], '會期代碼' => null];
         }
         return null;
