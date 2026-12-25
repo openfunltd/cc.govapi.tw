@@ -1711,6 +1711,7 @@ class InfoController extends MiniEngine_Controller
             $this->view->session_status = null;   // 指定歷史會期，不需要進行中/已結束標記
             $this->view->session_sittings = $this->loadSittingsForSession($session_code);
             $this->view->meets_by_sitting = $this->loadMeetsForSession($session_code);
+            $this->addInaugurationMeets();
             return;
         }
 
@@ -1720,6 +1721,49 @@ class InfoController extends MiniEngine_Controller
         $this->view->session_status = $status;
         $this->view->session_sittings = $sittings;
         $this->view->meets_by_sitting = $meta ? $this->loadMeetsForSession($meta->{'代碼'}) : [];
+        $this->addInaugurationMeets();
+    }
+
+    /**
+     * 成立大會頁另外列出同一屆、成立大會之前（例如就職典禮另一天辦）沒有歸到任何會期的會議，
+     * 不然這些會議在會期頁找不到。每筆會議包成一個只給畫面用的場次
+     */
+    protected function addInaugurationMeets()
+    {
+        $meta = $this->view->session_meta;
+        if (!$meta || ($meta->{'會期類別'} ?? '') !== '成立大會' || empty($meta->{'開始日期'})
+            || empty($meta->{'議會代碼'}) || empty($meta->{'屆'})) {
+            return;
+        }
+        $before = date('Y-m-d', strtotime($meta->{'開始日期'} . ' -1 day'));
+        $r = CCAPI::apiQuery(
+            '/meets?limit=100&' . urlencode('議會代碼') . '=' . urlencode($meta->{'議會代碼'})
+            . '&' . urlencode('屆') . '=' . intval($meta->{'屆'}) . '&' . urlencode('日期') . '<=' . $before,
+            '同屆成立大會之前、沒有會期的會議（就職典禮等）'
+        );
+        $extra = [];
+        $meets_by_sitting = $this->view->meets_by_sitting ?? [];
+        foreach (($r->meets ?? []) as $m) {
+            if (!empty($m->{'會期代碼'}) || empty($m->{'日期'})) {
+                continue;
+            }
+            $code = 'meet:' . $m->{'代碼'};
+            $extra[] = (object)[
+                '代碼' => $code,
+                '日期' => $m->{'日期'},
+                '星期' => ['日', '一', '二', '三', '四', '五', '六'][date('w', strtotime($m->{'日期'}))],
+                '時段' => '全天',
+                '場次類別' => '',
+            ];
+            $meets_by_sitting[$code] = [$m];
+        }
+        if (!$extra) {
+            return;
+        }
+        $sittings = array_merge($extra, $this->view->session_sittings ?? []);
+        usort($sittings, fn($a, $b) => strcmp($a->{'日期'} ?? '', $b->{'日期'} ?? ''));
+        $this->view->session_sittings = $sittings;
+        $this->view->meets_by_sitting = $meets_by_sitting;
     }
 
     protected function findCurrentSessionInTerm($cc_code, $term_no)
